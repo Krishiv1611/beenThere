@@ -1,0 +1,28 @@
+# Private: plans, messages, rival notes, a teammate's private code
+/PLAN.md
+/MESSAGES.md
+/RIVALS.md
+/COUNCIL.md
+/council/
+/project/
+/rad/
+/refs/
+/rivals/
+/private/
+
+# People: faces, names, consent and approvals never go in git
+/data/
+/shots/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+.claude/settings.local.json

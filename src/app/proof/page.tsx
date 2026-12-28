@@ -1,0 +1,53 @@
+import results from "../../../content/results.json";
+import { publicLibrary, publicSettings } from "@/lib/server.ts";
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Been There: for judges" };
+
+type Frozen = { date: string; rows: { question: string; kind: string; want: string[]; got: string[]; pass: boolean }[]; baseline: number };
+export default async function Proof() {
+  const lib = await publicLibrary(), s = publicSettings(), frozen = results.frozen as Frozen | null;
+  const read = lib.questions.filter((q) => q.clip?.iris);
+  return <>
+    <header className="top"><a className="brand" href="/">Been There</a><nav><a href="/">Back to the app</a></nav></header>
+    <main><section className="doc">
+      <h1>For judges</h1>
+      <p>A Deaf person signs a question about their first week somewhere nobody signs. Someone who has been there answers in ASL. If nobody has, the question goes to a signer, and the answer stays for the next person.</p>
+      <h2>What to click</h2>
+      <div className="table"><table><tbody>
+        <tr><th>Deaf impact</th><td>“A question that travelled” on the first page.</td><td>{lib.journey ? "A real question, a real answer, and whether it helped." : "Empty so far. We will not fill it with a made-up story."}</td></tr>
+        <tr><th>Technical</th><td>“Read it live” under a signed question{s.camera ? ", then sign your own" : ""}.</td><td>IRIS 5 reads over a live connection. If that is busy, the video goes as a file. If both fail, the saved answers still play.</td></tr>
+        <tr><th>Innovation</th><td>Ask something nobody covered.</td><td>It says so, and shows what happens next.</td></tr>
+        <tr><th>Accessibility</th><td>Use it with no sound, only a keyboard, or on a phone.</td><td>You confirm by watching a signed question, not by checking English.</td></tr>
+      </tbody></table></div>
+      <h2>How it works</h2>
+      <ul>
+        <li>The browser sends video straight to Sign-Speak over WebRTC. <b>iris.5.glimpse</b> gives a quick reading and <b>iris.5.glance</b> a final one. We search with both, so one bad reading can still reach the right question.</li>
+        <li>Saved readings of stored questions use <b>iris.5.gaze</b>.</li>
+        <li>Claude compares the reading with approved questions and answers and names up to three. Our server rejects any result whose quote is not really in the library.</li>
+        <li>Nothing goes to Sign-Speak before the person agrees. Signers choose, clip by clip, whether it goes there at all.</li>
+        <li>A signer approves each clip and its English. Changing either one cancels the approval.</li>
+      </ul>
+      <h2>What IRIS read from signed questions</h2>
+      {read.length ? <div className="table"><table><thead><tr><th>Signed by</th><th>Their own English</th><th>IRIS read</th><th>The signer says</th></tr></thead><tbody>{read.map((q) => <tr key={q.id}><td>{q.clip!.name}</td><td>{q.clip!.english}</td><td>{q.clip!.iris!.text || "(nothing)"}</td><td>{q.clip!.iris!.was ?? "not judged"}</td></tr>)}</tbody></table></div> : <p>No readings saved yet.</p>}
+      <h2>Search test</h2>
+      {frozen ? <><p>{frozen.rows.filter((r) => r.pass).length} of {frozen.rows.length} right, run once on {frozen.date}. Simple word match on the same questions: {frozen.baseline} of {frozen.rows.length}.</p><div className="table"><table><thead><tr><th>Question</th><th>Kind</th><th>Found</th><th>Right?</th></tr></thead><tbody>{frozen.rows.map((r) => <tr key={r.question}><td>{r.question}</td><td>{r.kind}</td><td>{r.got.join(", ") || "nothing"}</td><td>{r.pass ? "Yes" : "No"}</td></tr>)}</tbody></table></div></>
+        : <p>Not run yet. Somebody other than the builder will write 30 questions. We save them publicly first, run once, and show every miss.</p>}
+      <h2>Why this is needed</h2>
+      <ul>
+        <li>“Roughly 50% of directors or coordinators of disability services stated that their institution had 10 or fewer deaf students.” <a href="https://nationaldeafcenter.org/resources/research-data/dss-report/">National Deaf Center</a>, 65 US institutions, 2023-24.</li>
+        <li>“One of the most commonly cited barriers to career progression was a lack of deaf role models within work.” <a href="https://www.royaldeaf.org.uk/wp-content/uploads/2023/01/2021_Deaf-Advance_Deaf-people-employment-and-career-progression.pdf">Royal Association for Deaf people</a>, 53 people, UK, 2020.</li>
+        <li><b>Against us:</b> 62% of 180 deaf US students felt likely to have a supportive deaf peer to talk to. <a href="https://nationaldeafcenter.org/resources/research-data/deaf-college-student-data/access-belonging-and-affirmation/">National Deaf Center</a>. The UK survey is small and is about British signers.</li>
+      </ul>
+      <h2>What this app refuses to do</h2>
+      <ul><li>Sign an answer with an avatar.</li><li>Summarise a person, or cut inside their answer.</li><li>Pretend to have an answer.</li></ul>
+      <h2>Limits</h2>
+      <ul>
+        <li>{lib.people ? `${lib.people === 1 ? "One Deaf signer answers" : `${lib.people} Deaf signers answer`} here. That is not “Deaf people” in general.` : "No Deaf signer has answered yet, and no Deaf person has tested this."}</li>
+        <li>A hearing person chose this idea before Deaf people were involved, and does not sign.</li>
+        <li>Early tests used computer-generated signers and our own scripts: 8 of 8 short questions read well enough to find the right answer. On two public films of real signers IRIS gave the gist of one and failed on the other. We do not use those films here.</li>
+      </ul>
+      <h2>Ideas we learned from other entries</h2>
+      <p>Freely (check the problem yourself), Handcut (freeze a test before running it), Leave a Sign (test on real signers, repair browser recordings), Ask by Hand (real faces first), SignStory (say whose English it is), Signed Before You Go (label live and saved), Hold the Table (one gate before any call). No code or text was copied.</p>
+    </section></main>
+  </>;
+}

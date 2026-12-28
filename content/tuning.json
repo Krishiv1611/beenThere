@@ -1,0 +1,12 @@
+[
+  { "question": "Who do I contact to book an interpreter?", "want": ["ask-interpreter"] },
+  { "question": "Can you help me write an email to my new boss?", "want": ["first-email"] },
+  { "question": "The interpreter is late, now what?", "want": ["no-show"] },
+  { "question": "Everyone talks at the same time in our team meeting", "want": ["group-talk"] },
+  { "question": "Which seat is best in the lecture room?", "want": ["where-to-sit"] },
+  { "question": "They keep ignoring my request for captions", "want": ["they-say-no", "ask-interpreter"] },
+  { "question": "I eat alone every day", "want": ["lunch", "meet-deaf"] },
+  { "question": "How much does an apartment cost?", "want": [] },
+  { "question": "Did you like the movie last night?", "want": [] },
+  { "question": "How do I fix my car?", "want": [] }
+]

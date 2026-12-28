@@ -1,0 +1,37 @@
+{
+  "name": "been-there",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3210",
+    "build": "next build",
+    "start": "next start -p 3210",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "library": "tsx scripts/library.ts",
+    "samples": "node scripts/make-samples.mjs",
+    "test:frozen": "tsx scripts/frozen-test.ts",
+    "test:browser": "node tests/browser/run.mjs",
+    "approval-pdf": "node scripts/approval-pdf.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource/atkinson-hyperlegible": "^6.0.0",
+    "@vercel/blob": "^3.0.1",
+    "fix-webm-duration": "^1.0.6",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

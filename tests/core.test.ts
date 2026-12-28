@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import list from "../content/questions.json";
+import { approvalHash, canShow, isApproved, toPublic } from "@/lib/approval.ts";
+import { assertMayCall, cameraOn, clipMayBeRead, CONSENT_VERSION, switches } from "@/lib/gate.ts";
+import { checkResults, match, matchWords, type Candidate } from "@/lib/match.ts";
+import type { Clip, Library, Person, Review } from "@/lib/types.ts";
+
+const clip = (o: Partial<Clip> = {}): Clip => ({ id: "c1", personId: "p1", kind: "answer", src: "a.mp4", poster: "a.jpg", sha: "s1", seconds: 9, consent: "B", drafts: [], ...o });
+const person: Person = { id: "p1", name: "Ana", about: "Deaf" };
+const ok = (c: Clip, english = "Hello", words?: string): Review => ({ english, words, hash: approvalHash(c, english, words), at: "now" });
+
+describe("approval", () => {
+  const c = clip();
+  it("needs the signer's yes", () => { expect(isApproved(c, undefined)).toBe(false); expect(isApproved(c, { english: "Hello" })).toBe(false); expect(isApproved(c, ok(c))).toBe(true); });
+  it("ends when the English, the copied words or the clip changes", () => {
+    expect(isApproved(c, { ...ok(c), english: "Hello!" })).toBe(false);
+    expect(isApproved(c, { ...ok(c), words: "Dear office" })).toBe(false);
+    expect(isApproved(clip({ sha: "s2" }), ok(c))).toBe(false);
+  });
+  it("ends when they refuse or are hidden", () => {
+    expect(isApproved(c, { ...ok(c), refused: true })).toBe(false);
+    expect(canShow(c, person, { c1: ok(c) }, { p1: "now" })).toBe(false);
+  });
+});
+
+describe("what visitors get", () => {
+  const q = clip({ id: "q1c", kind: "question", consent: "A", drafts: [{ text: "Where sit?", model: "m", at: "t", source: "file" }] }), a = clip();
+  const lib: Library = { people: [{ ...person, tokenHash: "SECRET" }], clips: [q, a], journey: null,
+    questions: [{ id: "lunch", text: "Lunch?", source: "list" }, { id: "real1", text: "raw", source: "real", clipId: "q1c" }], answers: [{ id: "a1", questionId: "lunch", clipId: "c1" }] };
+  it("leaves out everything unapproved", () => {
+    const p = toPublic(lib, {}, {}, () => true);
+    expect(p.questions).toHaveLength(1); expect(p.questions[0].answers).toEqual([]); expect(JSON.stringify(p)).not.toMatch(/Ana|raw|SECRET/);
+  });
+  it("shows approved clips and never the private link", () => {
+    const p = toPublic(lib, { c1: ok(a), q1c: ok(q, "Where do I sit?") }, {}, () => true);
+    expect(p.questions[1].text).toBe("Where do I sit?"); expect(p.questions[0].answers[0].name).toBe("Ana"); expect(p.people).toBe(1); expect(JSON.stringify(p)).not.toContain("SECRET");
+  });
+  it("hiding a signer removes them everywhere", () => {
+    expect(JSON.stringify(toPublic(lib, { c1: ok(a), q1c: ok(q) }, { p1: "now" }, () => true))).not.toContain("Ana");
+  });
+  it("placeholders never count as people", () => {
+    const p = toPublic({ ...lib, people: [{ ...person, notAPerson: "placeholder" }] }, { c1: ok(a) }, {}, () => false);
+    expect(p.people).toBe(0); expect(p.samplesOnly).toBe(true);
+  });
+});
+
+describe("gate", () => {
+  const on = { hasKey: true, approved: true, off: false }, wait = { ...on, approved: false };
+  it("is closed unless told otherwise", () => { expect(switches({})).toEqual({ hasKey: false, approved: false, off: false }); expect(switches({ SIGN_SPEAK_APPROVED: "true" }).approved).toBe(false); });
+  it("keeps cameras off without approval, a key or consent", () => {
+    expect(cameraOn(wait)).toBe(false); expect(cameraOn({ ...on, hasKey: false })).toBe(false); expect(cameraOn({ ...on, off: true })).toBe(false);
+    expect(() => assertMayCall(on, { camera: true })).toThrow(/agree/); expect(() => assertMayCall(wait, { camera: true, consent: CONSENT_VERSION })).toThrow(/approves/);
+    expect(() => assertMayCall(on, { camera: true, consent: CONSENT_VERSION })).not.toThrow();
+  });
+  it("never sends a B clip, and no person's clip before approval", () => {
+    expect(clipMayBeRead(on, clip({ consent: "B" }), person)).toBe(false); expect(clipMayBeRead(on, clip({ consent: "A" }), person)).toBe(true); expect(clipMayBeRead(wait, clip({ consent: "A" }), person)).toBe(false);
+  });
+  it("allows generated clips while waiting, but the off switch stops all", () => {
+    const g: Person = { ...person, notAPerson: "generated" };
+    expect(clipMayBeRead(wait, clip(), g)).toBe(true); expect(clipMayBeRead({ ...on, off: true }, clip(), g)).toBe(false); expect(clipMayBeRead(on, clip(), { ...person, notAPerson: "placeholder" })).toBe(false);
+  });
+});
+
+const cands: Candidate[] = list.map((q) => ({ id: q.id, text: q.text, words: q.words, answers: ["I wrote to the office two weeks early."] }));
+describe("matching", () => {
+  it("rejects made-up questions, quotes and fits", () => {
+    const r = (question_id: string, fit: string, quote: string) => ({ results: [{ question_id, fit, quote }] });
+    expect(checkResults(r("lunch", "direct", "at lunch"), cands)).toHaveLength(1);
+    expect(checkResults(r("lunch", "direct", "eat with your boss"), cands)).toEqual([]); expect(checkResults(r("nope", "direct", "at lunch"), cands)).toEqual([]);
+    expect(checkResults(r("lunch", "certain", "at lunch"), cands)).toEqual([]); expect(() => checkResults({}, cands)).toThrow();
+  });
+  it("says 'none' only when the search worked", async () => {
+    expect((await match(["Do you like to cook?"], cands, async () => ({ results: [] }))).status).toBe("none");
+    expect((await match(["zebra umbrella"], cands, async () => { throw new Error("down"); })).status).toBe("failed");
+    expect((await match(["Where should I sit?"], cands, async () => { throw new Error("down"); }))).toMatchObject({ status: "found", by: "words" });
+  });
+  it("always finds one of our own questions, word for word", async () => {
+    for (const q of list) expect((await match([q.text], cands)).suggestions[0]).toEqual({ questionId: q.id, fit: "direct" });
+  });
+  it("uses both readings, so one bad reading can still be saved", () => {
+    expect(matchWords(["Where is the zoo?", "Where should I sit in class?"], cands).suggestions.map((s) => s.questionId)).toContain("where-to-sit");
+  });
+  it("finds nothing for things nobody covered", () => { for (const t of ["Do you like to cook?", "What is your favorite movie?", "Did you serve in the army?"]) expect(matchWords([t], cands).status).toBe("none"); });
+});
