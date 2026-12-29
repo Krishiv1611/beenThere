@@ -23,7 +23,9 @@ export function matchWords(texts: string[], cands: Candidate[]): MatchResult {
     const total = ws.reduce((a, w) => a + (docs.some((d) => d.main.has(w) || d.extra.has(w)) ? idf(w) : 1.2), 0) || 1;
     for (const d of docs) {
       const s = ws.reduce((a, w) => a + (d.main.has(w) ? idf(w) : d.extra.has(w) ? idf(w) * 0.8 : 0), 0) / total;
-      best.set(d.id, Math.max(best.get(d.id) ?? 0, s));
+      // Between equals, the question whose own words are mostly there wins: "Where should I sit in class?" is about sitting.
+      const whole = s && [...d.main].filter((w) => ws.includes(w)).length / (d.main.size || 1);
+      best.set(d.id, Math.max(best.get(d.id) ?? 0, s + whole * 0.1));
     }
   }
   const suggestions = [...best].filter(([, s]) => s >= 0.29).sort((a, b) => b[1] - a[1]).slice(0, 3)

@@ -92,5 +92,6 @@ describe("matching", () => {
   it("uses both readings, so one bad reading can still be saved", () => {
     expect(matchWords(["Where is the zoo?", "Where should I sit in class?"], cands).suggestions.map((s) => s.questionId)).toContain("where-to-sit");
   });
+  it("puts the question that is mostly there first", () => { expect(matchWords(["Where should I sit in class?"], cands).suggestions[0].questionId).toBe("where-to-sit"); });
   it("finds nothing for things nobody covered", () => { for (const t of ["Do you like to cook?", "What is your favorite movie?", "Did you serve in the army?"]) expect(matchWords([t], cands).status).toBe("none"); });
 });

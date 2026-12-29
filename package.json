@@ -16,6 +16,7 @@
     "check:live": "node scripts/check-live.mjs",
     "film": "node scripts/film.mjs",
     "test:browser": "node tests/browser/run.mjs",
+    "test:others": "node tests/browser/others.mjs",
     "approval-pdf": "node scripts/approval-pdf.mjs"
   },
   "dependencies": {

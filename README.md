@@ -56,6 +56,7 @@ People, clips and approvals live in `data/`, or in online storage. They are neve
 ```
 npm test                       # approval, consent and matching rules
 npm run build && npm run test:browser    # real Chrome, a fake camera, a stand-in for Sign-Speak, and accessibility rules
+npx playwright install webkit firefox && npm run test:others    # the main paths in Safari's engine and Firefox
 npm run test:frozen -- tune    # search practice questions
 npm run film                   # films the running app for the demo video, uncut, with captions
 ```
