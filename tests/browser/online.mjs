@@ -1,42 +1,25 @@
-// The app as it runs online: Redis for data, Blob on another address for clips, and nothing in the server's own folder.
+// The same app on online storage: stand-ins for Redis and a private Blob store. Needs `npm run build` and openssl.
 import { execFile, execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import https from "node:https";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { chromium } from "playwright";
 import { fakeOnline } from "./fake-online.mjs";
-import { fakeLiveLine, fakeSignSpeak } from "./fake-signspeak.mjs";
+import { fakeSignSpeak, hash } from "./fake-signspeak.mjs";
 let bad = 0; const check = (n, ok, more = "") => { if (!ok) bad++; console.log(ok ? "ok  " : "FAIL", n, more); };
-const mine = mkdtempSync(path.join(os.tmpdir(), "been-there-")), theirs = mkdtempSync(path.join(os.tmpdir(), "been-there-")), film = path.join(mine, "film.mp4"), U = "http://localhost:3319";
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=640x360:d=2", film]);
-const api = await fakeSignSpeak(3315, () => film), store = await fakeOnline(mine, 3316, 3317, 3318);
-const base = { ...process.env, ANTHROPIC_API_KEY: "", SIGN_SPEAK_API_BASE: "http://localhost:3315/v1", SIGN_SPEAK_API_KEY: "test", SIGN_SPEAK_OFF: "no", SIGN_SPEAK_APPROVED: "yes", ...store.env };
-const run = async (args, env = {}) => { try { return (await promisify(execFile)(process.execPath, args, { env: { ...base, DATA_DIR: mine, ...env } })).stdout; } catch (e) { return `EXIT ${e.code}\n${e.stdout}${e.stderr}`; } };
-const lib = async (...a) => { const o = await run(["node_modules/tsx/dist/cli.mjs", "scripts/library.ts", ...a]); if (!/done\s*$/.test(o)) throw new Error(`${a.join(" ")}: ${o}`); return o; };
-let app, b;
+const dir = mkdtempSync(path.join(os.tmpdir(), "bt-")), f = (n) => path.join(dir, n), sh = (...a) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=640x360:d=2", ...a]); sh("-c:v", "libx264", "-pix_fmt", "yuv420p", f("a.mp4")); sh("-frames:v", "1", f("a.jpg"));
+const api = await fakeSignSpeak(3432), cloud = await fakeOnline(dir, 3433, 3434, 3435), { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: tok, ...rest } = cloud.env, env = { ...process.env, ...rest, UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "", KV_REST_API_URL: url, KV_REST_API_TOKEN: tok, DATA_DIR: f("none"), SIGN_SPEAK_API_BASE: "http://localhost:3432/v1", SIGN_SPEAK_API_KEY: "test", SIGN_SPEAK_APPROVED: "yes", SIGN_SPEAK_OFF: "no", JUDGE_CODE: "" };
+const serve = (port, e) => new Promise((ok) => { const p = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env: e }); p.stdout.on("data", (d) => /Ready/.test(d) && ok(p)); }), [app, bare] = await Promise.all([serve(3431, env), serve(3436, { ...env, KV_REST_API_URL: "", KV_REST_API_TOKEN: "" })]), U = "http://localhost:3431", A = "2026-12-30";
+const post = async (u, body) => { const r = await fetch(U + u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json()) }; }, act = (t, b) => post(`/api/pair/${t}`, b);
+const send = async (t, what) => { const x = new FormData(); x.set("video", new Blob([readFileSync(f("a.mp4"))]), "a.mp4"); x.set("poster", new Blob([readFileSync(f("a.jpg"))]), "a.jpg"); x.set("seconds", "2"); const r = await fetch(`${U}/api/pair/${t}/film?for=${what}`, { method: "POST", body: x }); return { status: r.status, ...(await r.json()) }; };
 try {
-  await lib("generated-set"); await lib("read"); const first = store.files.size;
-  const token = /review\/(\S+)/.exec(await lib("person", "test", "Test Person", "Test only", "2026-12-28"))[1]; await lib("answer", "test", "lunch", film);
-  check("clips are stored online", first === 16 * 2 && [...store.files.keys()].every((k) => /^\/clips\/[0-9a-f]{24}\.(mp4|jpg)$/.test(k)), `${first} files, names nobody can guess`);
-  check("a signer's clip is stored online too", store.files.size === first + 2, `${store.files.size} files`);
-  app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3319"], { env: { ...base, DATA_DIR: theirs } }); let log = ""; app.stderr.on("data", (d) => (log += d)); await new Promise((ok, no) => { app.stdout.on("data", (d) => /Ready/.test(d) && ok()); setTimeout(() => no(new Error("app did not start " + log)), 30_000); });
-  b = await chromium.launch({ channel: "chrome" }); const c = await b.newContext({ ignoreHTTPSErrors: true }); await c.addInitScript(fakeLiveLine); const p = await c.newPage(), errors = []; p.setDefaultTimeout(15_000); p.on("pageerror", (e) => errors.push(e.message));
-  const pub = async () => (await fetch(`${U}/api/library`)).text(), video = (sel) => p.waitForFunction((s) => { const v = document.querySelector(s); return v?.videoWidth > 0 && v.currentSrc && !v.error; }, sel).then(() => true, () => false);
-
-  await p.goto(`${U}/review/${token}`); check("signer sees their clip before anyone else", await video(".review video")); check("nobody else can", (await fetch(`${U}/api/media/test-lunch`, { redirect: "manual" })).status === 404);
-  const r = p.locator(".review").first(); await r.locator("textarea").first().fill("I bring a book."); await r.getByRole("button", { name: "Approve this clip" }).click(); await r.getByText("Approved. People can see this clip.").waitFor(); check("approval is kept online", (await pub()).includes("I bring a book."));
-  await p.goto(U); await p.locator(".seat-card", { hasText: "lunch" }).click(); check("an approved answer plays", await video("video"));
-
-  await p.goto(U); await p.getByRole("button", { name: "Watch a question find its answer" }).click(); await p.getByRole("checkbox").check(); await p.getByRole("button", { name: "Ask this" }).click(); await p.locator(".receipt").waitFor({ timeout: 40_000 });
-  const l = await p.evaluate(() => ({ ...window.__live })); check("IRIS can be sent a clip from another address", l.frames > 5, `${l.frames} frames`); check("it went live, not the slow way", api.seen.files.length === 16 || api.seen.secrets > 0, `${api.seen.secrets} live calls`);
-
-  const live = await run(["scripts/check-live.mjs", U, "--iris"], { NODE_TLS_REJECT_UNAUTHORIZED: "1" }); check("check:live finds nothing broken", /Nothing broken/.test(live), /Nothing broken/.test(live) ? "" : live);
-
-  const mineOnline = [...JSON.parse(store.keys.get("bt:library")).clips.find((x) => x.id === "test-lunch") ? [JSON.parse(store.keys.get("bt:library")).clips.find((x) => x.id === "test-lunch")] : []].flatMap((x) => [x.src, x.poster]).map((x) => new URL(x).pathname);
-  await p.goto(`${U}/review/${token}`); await p.getByRole("button", { name: "Hide all my clips now" }).click(); await p.getByText("You are hidden.").waitFor(); check("hiding works at once", (await fetch(`${U}/api/media/test-lunch`, { redirect: "manual" })).status === 404 && !(await pub()).includes("I bring a book."));
-  await lib("forget", "test"); const left = JSON.stringify([...store.keys].map(([k, v]) => [k, v instanceof Map ? [...v] : v])); check("forgetting a person deletes their files", mineOnline.length === 2 && mineOnline.every((f) => !store.files.has(f)) && !readdirSync(path.join(mine, "media")).some((f) => f.startsWith("test-lunch"))); check("and every word about them", !/test-lunch|Test Person|I bring a book/.test(left)); check("their private link stops working", (await fetch(`${U}/api/review/${token}`)).status === 404);
-  check("the server kept nothing in its own folder", !readdirSync(theirs).length, readdirSync(theirs).join()); check("no errors on any page", !errors.length, errors.join("; ")); check("no refused storage calls", !store.seen.refused);
-} catch (e) { check("the run finished", false, e.stack); }
-await b?.close(); app?.kill(); api.close(); store.close(); for (const d of [mine, theirs]) rmSync(d, { recursive: true, force: true });
-console.log(bad ? `${bad} failed` : "all passed"); process.exit(bad ? 1 : 0);
+  const s = (await post("/api/pair", { me: "Ana", other: "Ravi", agreed: A })).token; check("KV_REST_API_* names work", !!s); const inv = (await act(s, { action: "invite" })).invite, two = await Promise.all([1, 2, 3].map(() => act(inv, { action: "open", agreed: A }))); check("three presses at once, one winner", two.filter((x) => x.token).length === 1 && two.filter((x) => x.status !== 200).length === 2); const l = two.find((x) => x.token).token;
+  const a = await send(s, "sentence"); await act(s, { action: "words", id: a.made, english: "Hello" }); const t = await send(l, `try:${a.made}`); check("films go to the online store, as private files", a.status === 200 && cloud.files.size === 4 && [...cloud.files.values()].every((x) => x.access === "private") && !readdirSync(dir).includes("none"));
+  const file = [...cloud.files.keys()][0]; check("a file's own address opens nothing without our key", (await new Promise((ok) => https.get(`https://localhost:3434${file}`, { rejectUnauthorized: false }, (r) => ok(r.statusCode)))) === 403); const m = await fetch(`${U}/api/pair/${l}/media/${a.made}`, { headers: { Range: "bytes=0-99" } }); check("our page serves it, in pieces too", m.status === 206 && (await m.arrayBuffer()).byteLength === 100 && m.headers.get("location") === null); check("no address of a file leaves the server", !/localhost:3434|films\//.test(JSON.stringify([a, t, await (await fetch(`${U}/api/pair/${l}`)).json()])));
+  api.words.set(hash(readFileSync(f("a.mp4"))), "Hello there."); await act(l, { action: "read", id: t.made, consent: A }); const v = await (await fetch(`${U}/api/pair/${l}/read/${t.made}`)).json(); check("IRIS reads the stored film itself", v.sentences[0].tries[0].reading.text === "Hello there." && api.seen.reads[0].hash === hash(readFileSync(f("a.mp4"))) && api.seen.reads[0].key === t.made);
+  cloud.broken.deletes = true; const fail = await act(s, { action: "delete-all" }); cloud.broken.deletes = false; check("if files can't be deleted, he is out already and she can try again", fail.status === 500 && (await fetch(`${U}/api/pair/${l}`)).status === 404 && (await act(s, { action: "delete-all" })).deleted && cloud.files.size === 0 && (await fetch(`${U}/api/pair/${s}`)).status === 404);
+  cloud.broken.redis = true; const n = api.seen.reads.length, down = await fetch(`${U}/api/pair/${s}`), home = await fetch(U); cloud.broken.redis = false; check("storage down: the first page still opens, private pages say why, nothing is paid", home.status === 200 && down.status === 503 && /storage/.test((await down.json()).error) && api.seen.reads.length === n); check("storage not set up: the first page opens", (await fetch("http://localhost:3436")).status === 200);
+  let out = ""; try { out = (await promisify(execFile)(process.execPath, ["scripts/check-live.mjs", U], { env })).stdout; } catch (e) { out = "BROKEN " + e.stdout; } check("check:live says the site works", /Nothing broken/.test(out), out.split("\n").filter((x) => /FAIL/.test(x)).join(" | "));
+} catch (e) { check(e.message, false); }
+app.kill(); bare.kill(); api.close(); cloud.close(); await new Promise((ok) => setTimeout(ok, 300)); rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); console.log(bad ? `${bad} FAILED` : "all passed"); process.exit(bad ? 1 : 0);

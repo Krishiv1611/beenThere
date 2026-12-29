@@ -1,118 +1,51 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import help from "../content/help.json";
-import list from "../content/questions.json";
-import { approvalHash, canShow, isApproved, toPublic } from "@/lib/approval.ts";
-import { assertMayCall, cameraOn, CONSENT_VERSION, readWay, switches, weMayRead } from "@/lib/gate.ts";
-import { INVENTED } from "@/lib/live.ts";
-import { PUBLISHED } from "@/lib/published.ts";
-import { checkResults, match, matchWords, type Candidate } from "@/lib/match.ts";
-import type { Clip, Library, Person, Review } from "@/lib/types.ts";
-
-const clip = (o: Partial<Clip> = {}): Clip => ({ id: "c1", personId: "p1", kind: "answer", src: "a.mp4", poster: "a.jpg", sha: "s1", seconds: 9, consent: "B", drafts: [], ...o });
-const person: Person = { id: "p1", name: "Ana", about: "Deaf" };
-const ok = (c: Clip, english = "Hello", words?: string): Review => ({ english, words, hash: approvalHash(c, english, words), at: "now" });
-
-describe("approval", () => {
-  const c = clip();
-  it("needs the signer's yes", () => { expect(isApproved(c, undefined)).toBe(false); expect(isApproved(c, { english: "Hello" })).toBe(false); expect(isApproved(c, ok(c))).toBe(true); });
-  it("ends when the English, the copied words or the clip changes", () => {
-    expect(isApproved(c, { ...ok(c), english: "Hello!" })).toBe(false);
-    expect(isApproved(c, { ...ok(c), words: "Dear office" })).toBe(false);
-    expect(isApproved(clip({ sha: "s2" }), ok(c))).toBe(false);
+import { afterAll, describe, expect, it } from "vitest";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+process.env.DATA_DIR = mkdtempSync(path.join(os.tmpdir(), "bt-core-"));
+const { claim, createPair, deletePair, invite, keep, loadPair, openPair, put, toShown, viewFor, filmFor } = await import("../src/lib/pairs.ts");
+const { mayReadPeople, mayReadSamples, outputShown, switches } = await import("../src/lib/gate.ts");
+const { countTries, missesFirst } = await import("../src/lib/proof.ts");
+const { inDanger } = await import("../src/lib/danger.ts");
+const { limit, LimitError, isJudge } = await import("../src/lib/server.ts");
+afterAll(() => rmSync(process.env.DATA_DIR!, { recursive: true, force: true }));
+const film = (id: string, at = "2026-12-30T10:00:00Z") => ({ id, src: `${id}.mp4`, poster: `${id}.jpg`, sha: id, seconds: 2, at });
+async function full() {
+  const { id, token } = await createPair("Ana", "Ravi"), inv = await invite((await loadPair(id))!), learner = (await claim((await loadPair(id))!))!, p = (await loadPair(id))!;
+  await put(p, "sentence:s1", { film: film("s1") }); await put(p, "words:s1", { english: "I am proud of you.", meant: "proud", sentAt: "x" }); await put(p, "sentence:s2", { film: film("s2") });
+  await put(p, "try:t1", { sentenceId: "s1", film: film("t1", "2026-12-30T11:00:00Z"), n: 1 }); await put(p, "try:t2", { sentenceId: "s1", film: film("t2", "2026-12-30T12:00:00Z"), n: 2 });
+  await put(p, "reading:t1", { jobId: "j1", text: "I am bread.", model: "m", at: "x" }); await put(p, "shared:t1", "x");
+  return { id, token, inv, learner, get: async () => (await loadPair(id))! };
+}
+describe("links", () => {
+  it("only the first press opens an invitation, even when two come at once", async () => { const { id } = await createPair("A", "B"); await invite((await loadPair(id))!); const p = (await loadPair(id))!; const won = await Promise.all([claim(p), claim(p)]); expect(won.filter(Boolean)).toHaveLength(1); });
+  it("a used invitation and a replaced link open nothing", async () => { const f = await full(); expect(await openPair(f.inv)).toBeNull(); expect((await openPair(f.learner))?.role).toBe("learner"); await invite(await f.get()); expect(await openPair(f.learner)).toBeNull(); expect((await openPair(f.token))?.role).toBe("sender"); });
+  it("no private address is ever stored", async () => { const f = await full(), raw = readFileSync(path.join(process.env.DATA_DIR!, "state.json"), "utf8"); for (const t of [f.token, f.inv, f.learner]) expect(raw).not.toContain(t); });
+  it("a deleted pair is gone, and a film that arrives late is not kept", async () => { const f = await full(), p = await f.get(); await deletePair(p); expect(await openPair(f.token)).toBeNull(); expect(await keep(p, "try:late", { sentenceId: "s1", film: film("late"), n: 9 }, film("late"))).toBe(false); expect(await loadPair(f.id)).toBeNull(); });
+});
+describe("who sees what", () => {
+  it("the learner sees only what was sent", async () => { const v = viewFor(await (await full()).get(), "learner"); expect(v.sentences.map((s) => s.id)).toEqual(["s1"]); expect(v.sentences[0].tries.map((t) => t.id)).toEqual(["t1", "t2"]); });
+  it("the sender sees no unsent try and cannot fetch its film", async () => { const p = await (await full()).get(); expect(viewFor(p, "sender").sentences.find((s) => s.id === "s1")!.tries.map((t) => t.id)).toEqual(["t1"]); expect(filmFor(p, "sender", "t2")).toBeUndefined(); expect(filmFor(p, "learner", "s2")).toBeUndefined(); expect(filmFor(p, "learner", "s1")?.id).toBe("s1"); });
+  it("the sender sees IRIS's words only after deciding, and a late reading keeps the verdict", async () => {
+    process.env.SIGN_SPEAK_APPROVED = "yes"; const f = await full(), at = async () => viewFor(await f.get(), "sender").sentences.find((s) => s.id === "s1")!.tries[0]; expect((await at()).reading).toBeUndefined();
+    await put(await f.get(), "verdict:t1", { value: "understood", at: "x" }); await put(await f.get(), "reading:t1", { jobId: "j1", text: "late", at: "x" }); expect(await at()).toMatchObject({ verdict: "understood", reading: { text: "late" } }); process.env.SIGN_SPEAK_APPROVED = "no"; expect((await at()).reading).toBeUndefined();
   });
-  it("ends when they refuse or are hidden", () => {
-    expect(isApproved(c, { ...ok(c), refused: true })).toBe(false);
-    expect(canShow(c, person, { c1: ok(c) }, { p1: "now" })).toBe(false);
+  it("an exchange is public only with both yeses, and without IRIS's words before approval", async () => {
+    const f = await full(); await put(await f.get(), "verdict:t1", { value: "understood", at: "x" }); await put(await f.get(), "show:sender", true); expect(toShown(await f.get(), true)).toBeNull(); await put(await f.get(), "show:learner", true);
+    expect(toShown(await f.get(), true)).toMatchObject({ first: { id: "t1", read: "I am bread." }, tries: 1 }); expect(toShown(await f.get(), false)!.first.read).toBeUndefined(); expect(JSON.stringify(toShown(await f.get(), true))).not.toContain("t2");
   });
 });
-
-describe("what visitors get", () => {
-  const q = clip({ id: "q1c", kind: "question", consent: "A", drafts: [{ text: "Where sit?", model: "m", at: "t", source: "file" }] }), a = clip();
-  const lib: Library = { people: [{ ...person, tokenHash: "SECRET" }], clips: [q, a], journey: null,
-    questions: [{ id: "lunch", text: "Lunch?", source: "list" }, { id: "real1", text: "raw", source: "real", clipId: "q1c" }], answers: [{ id: "a1", questionId: "lunch", clipId: "c1" }] };
-  it("leaves out everything unapproved", () => {
-    const p = toPublic(lib, {}, {}, () => "live");
-    expect(p.questions).toHaveLength(1); expect(p.questions[0].answers).toEqual([]); expect(JSON.stringify(p)).not.toMatch(/Ana|raw|SECRET/);
-  });
-  it("shows approved clips and never the private link", () => {
-    const p = toPublic(lib, { c1: ok(a), q1c: ok(q, "Where do I sit?") }, {}, () => "live");
-    expect(p.questions[1].text).toBe("Where do I sit?"); expect(p.questions[0].answers[0].name).toBe("Ana"); expect(p.people).toBe(1); expect(JSON.stringify(p)).not.toContain("SECRET");
-  });
-  it("offers unattached signed questions to ask with, only once approved", () => {
-    const free = clip({ id: "ask1", kind: "question", consent: "A" }), l = { ...lib, clips: [...lib.clips, free] };
-    expect(toPublic(l, { q1c: ok(q) }, {}, () => "live").asks).toEqual([]); expect(toPublic(l, { q1c: ok(q), ask1: ok(free, "No interpreter came.") }, {}, () => "live").asks.map((c) => c.id)).toEqual(["ask1"]);
-  });
-  it("hiding a signer removes them everywhere", () => {
-    expect(JSON.stringify(toPublic(lib, { c1: ok(a), q1c: ok(q) }, { p1: "now" }, () => "live"))).not.toContain("Ana");
-  });
-  it("old drawn samples are never shown", () => {
-    const p = toPublic({ ...lib, people: [{ ...person, notAPerson: "placeholder" }] }, { c1: ok(a) }, {}, () => null);
-    expect(p.people).toBe(0); expect(p.questions[0].answers).toEqual([]);
-  });
-  it("says paid only when everyone shown was paid", () => { const show = (paid?: boolean) => toPublic({ ...lib, people: [{ ...person, paid }] }, { c1: ok(a) }, {}, () => null).allPaid; expect(show(true)).toBe(true); expect(show()).toBe(false); });
-  it("help elsewhere is never one of our answers, clips or people", () => {
-    const p = toPublic({ people: [], clips: [], answers: [], journey: null, questions: list.map((q) => ({ id: q.id, text: q.text, source: "list" as const })) }, {}, {}, () => null);
-    expect(p.people).toBe(0); expect(p.questions.every((q) => !q.answers.length)).toBe(true); expect(p.questions.filter((q) => q.published.length).length).toBeGreaterThan(3); expect(p.questions.find((q) => q.id === "lunch")!.published).toEqual([]);
-  });
-  it("every link card is https, licensed, and says what it leaves out", () => { for (const p of PUBLISHED) { expect(p.url).toMatch(/^https:/); expect(p.licence).toBeTruthy(); for (const f of p.for) { expect(list.some((q) => q.id === f.question)).toBe(true); expect(f.covers && f.not).toBeTruthy(); } } });
-});
-
-describe("gate", () => {
-  const on = { hasKey: true, approved: true, off: false }, wait = { ...on, approved: false };
+describe("the gate", () => {
   it("is closed unless told otherwise", () => { expect(switches({})).toEqual({ hasKey: false, approved: false, off: false }); expect(switches({ SIGN_SPEAK_APPROVED: "true" }).approved).toBe(false); });
-  it("keeps cameras off without approval, a key or consent", () => {
-    expect(cameraOn(wait)).toBe(false); expect(cameraOn({ ...on, hasKey: false })).toBe(false); expect(cameraOn({ ...on, off: true })).toBe(false);
-    expect(() => assertMayCall(on, { camera: true })).toThrow(/agree/); expect(() => assertMayCall(wait, { camera: true, consent: CONSENT_VERSION })).toThrow(/approves/);
-    expect(() => assertMayCall(on, { camera: true, consent: CONSENT_VERSION })).not.toThrow();
-  });
-  it("never sends a B clip, and no person's clip before approval", () => {
-    expect(weMayRead(on, clip({ consent: "B" }), person)).toBe(false); expect(weMayRead(on, clip({ consent: "A" }), person)).toBe(true); expect(weMayRead(wait, clip({ consent: "A" }), person)).toBe(false);
-  });
-  it("allows generated clips while waiting, but the off switch stops all", () => {
-    const g: Person = { ...person, notAPerson: "generated" };
-    expect(weMayRead(wait, clip(), g)).toBe(true); expect(weMayRead({ ...on, off: true }, clip(), g)).toBe(false); expect(weMayRead(on, clip(), { ...person, notAPerson: "placeholder" })).toBe(false);
-  });
+  it("never lets a judges' code send people's own films", () => { const s = { hasKey: true, approved: false, off: false }; expect(mayReadPeople(s)).toBe(false); expect(mayReadSamples(s, true)).toBe(true); expect(mayReadSamples(s, false)).toBe(false); expect(outputShown(s, false)).toBe(false); });
+  it("the off switch stops all", () => { const s = { hasKey: true, approved: true, off: true }; expect(mayReadPeople(s) || mayReadSamples(s, true)).toBe(false); });
+  it("a short judges' code is no code", () => { process.env.JUDGE_CODE = "short"; expect(isJudge("short")).toBe(false); process.env.JUDGE_CODE = "long-enough-1"; expect(isJudge("long-enough-1")).toBe(true); expect(isJudge("x")).toBe(false); });
+  it("the 81st reading of a day is refused, a judge's is not", async () => { const req = (n: number) => new Request("http://x", { headers: { "x-forwarded-for": `10.0.0.${n}` } }); for (let i = 0; i < 80; i++) await limit(req(i), "read"); await expect(limit(req(200), "read")).rejects.toThrow(LimitError); await limit(req(200), "read", true); });
 });
-
-describe("reading a stored clip", () => {
-  const s = { hasKey: true, approved: false, off: false }, g: Person = { ...person, notAPerson: "generated" }, c = clip({ consent: "A" }), yes = { consent: CONSENT_VERSION };
-  it("gives nobody a live pass before approval, not even judges", () => { expect(readWay(s, c, g)).toBe(null); expect(readWay(s, c, g, true)).toBe("file"); expect(() => assertMayCall(s, { clip: c, person: g, judge: true, pass: true, ...yes })).toThrow(); expect(() => assertMayCall(s, { clip: c, person: g, judge: true, ...yes })).not.toThrow(); });
-  it("never reads a real person's clip before approval", () => { expect(readWay(s, c, person, true)).toBe(null); });
-  it("needs agreement every time", () => { expect(() => assertMayCall({ ...s, approved: true }, { clip: c, person: g })).toThrow(/agree/); });
-  it("goes live after approval, unless switched off", () => { expect(readWay({ ...s, approved: true }, c, person)).toBe("live"); expect(readWay({ ...s, approved: true, off: true }, c, g, true)).toBe(null); });
-});
-
-const cands: Candidate[] = list.map((q) => ({ id: q.id, text: q.text, words: q.words, answers: ["I wrote to the office two weeks early."] }));
-describe("live reading", () => {
-  it("ignores lines IRIS makes up before it has seen enough", () => { for (const t of ["Captioned by aslcaptions.com", "Thank you for watching this video."]) expect(INVENTED.test(t)).toBe(true); for (const t of ["Who do I email to get captions?", "How do I ask for an interpreter or captions?", "Thank you for helping me."]) expect(INVENTED.test(t)).toBe(false); });
-});
-describe("submission form", () => {
-  it("keeps every long answer within the form's 1,000 characters", () => { const a = [...readFileSync("SUBMISSION.md", "utf8").replace(/\r/g, "").matchAll(/<!-- answer -->\n([\s\S]*?)\n<!-- end -->/g)].map((m) => m[1].length); expect(a).toHaveLength(4); for (const n of a) expect(n).toBeLessThanOrEqual(1000); });
-});
-describe("written help", () => {
-  it("covers every question, over https only", () => { for (const id of [...list.map((q) => q.id), "anything"]) { const l = (help as Record<string, { url: string }[]>)[id]; expect(l?.length, id).toBeGreaterThan(0); for (const x of l) expect(x.url).toMatch(/^https:/); } });
-});
-describe("matching", () => {
-  it("rejects made-up questions, quotes and fits", () => {
-    const r = (question_id: string, fit: string, quote: string) => ({ results: [{ question_id, fit, quote }] });
-    expect(checkResults(r("lunch", "direct", "at lunch"), cands)).toHaveLength(1);
-    expect(checkResults(r("lunch", "direct", "eat with your boss"), cands)).toEqual([]); expect(checkResults(r("nope", "direct", "at lunch"), cands)).toEqual([]);
-    expect(checkResults(r("lunch", "certain", "at lunch"), cands)).toEqual([]); expect(() => checkResults({}, cands)).toThrow();
-    for (const q of ["lunch", "at", "do i"]) expect(checkResults(r("lunch", "direct", q), cands), q).toEqual([]);
-  });
-  it("says 'none' only when the search worked", async () => {
-    expect((await match(["Do you like to cook?"], cands, async () => ({ results: [] }))).status).toBe("none");
-    expect((await match(["zebra umbrella"], cands, async () => { throw new Error("down"); })).status).toBe("failed");
-    expect((await match(["Where should I sit?"], cands, async () => { throw new Error("down"); }))).toMatchObject({ status: "found", by: "words", fallback: true });
-  });
-  it("always finds one of our own questions, word for word", async () => {
-    for (const q of list) expect((await match([q.text], cands)).suggestions[0]).toEqual({ questionId: q.id, fit: "direct" });
-  });
-  it("uses both readings, so one bad reading can still be saved", () => {
-    expect(matchWords(["Where is the zoo?", "Where should I sit in class?"], cands).suggestions.map((s) => s.questionId)).toContain("where-to-sit");
-  });
-  it("trusts the final reading over a half-finished one", () => { expect(matchWords(["My interpreter didn't come to class. What do I do?", "I am an interpreter."], cands).suggestions[0].questionId).toBe("no-show"); });
-  it("puts the question that is mostly there first", () => { expect(matchWords(["Where should I sit in class?"], cands).suggestions[0].questionId).toBe("where-to-sit"); });
-  it("finds nothing for things nobody covered", () => { for (const t of ["Do you like to cook?", "What is your favorite movie?", "Did you serve in the army?"]) expect(matchWords([t], cands).status).toBe("none"); });
+describe("numbers and words", () => {
+  const r = (who: string, t: number, sameMeaning: boolean | null, understood: boolean | null = null, wrongOnPurpose = false) => ({ who, sentence: "s", try: t, read: "x", sameMeaning, understood, wrongOnPurpose });
+  it("counts come from the rows only", () => { const c = countTries([r("a", 1, false, true), r("a", 2, true, true), r("b", 1, false, false), r("b", 4, true), r("c", 1, true, null, true)]); expect(c).toEqual({ firstTry: { n: 0, of: 2 }, withinThree: { n: 1, of: 2 }, understood: { n: 2, of: 3 }, agree: { n: 2, of: 3 }, fooled: { n: 1, of: 1 } }); });
+  it("misses come first", () => { expect(missesFirst([r("a", 1, true), r("b", 1, false)])[0].who).toBe("b"); });
+  it("danger comes first, but 'my boss hurt me' is not that", () => { expect(inDanger("I want to end my life")).toBe(true); expect(inDanger("My boss hurt me.")).toBe(false); });
+  it("every long answer fits the form's 1,000 characters", () => { const a = [...readFileSync("SUBMISSION.md", "utf8").replace(/\r/g, "").matchAll(/<!-- answer -->\n([\s\S]*?)\n<!-- end -->/g)]; expect(a.length).toBeGreaterThan(3); for (const [, t] of a) expect(t.length).toBeLessThanOrEqual(1000); });
 });

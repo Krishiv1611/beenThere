@@ -1,6 +1,6 @@
 # Answers for the submission form
 
-Each answer must be true on the day you submit. Pick the version that matches what happened, and delete the rest. Long answers stop at 1,000 characters; `npm test` checks the ones marked with a limit.
+True on December 29, 2026. Read them again on the day you submit, change what has changed, and fill in every [bracket]. `npm test` checks the 1,000-character limit.
 
 ## Project name
 
@@ -8,77 +8,65 @@ Been There
 
 ## Short description
 
-Most sign language apps connect a Deaf person to a hearing one. Been There is for Deaf people answering each other: sign a question about your first week somewhere nobody signs, IRIS 5 reads it, and someone who's been there answers in ASL.
+Sign something you have always wanted a hearing person to sign to you. They learn it from your film and sign it back. IRIS 5 shows what it read; only you decide if you understood. No Deaf person has tested it yet.
+
+**When two signers have taken part:** replace the last sentence with "Two Deaf signers chose the sentences. Three hearing beginners learned them, bad tries included."
 
 ## What problem does it solve, and who is it for? (1000)
 
 <!-- answer -->
-For a Deaf person starting at a college or job where nobody signs.
+For Deaf people surrounded by people who don't sign. In one US study, 80.6% of 175 deaf adults with hearing parents recalled following the family talk around them only sometimes to never as children. Bridging that gap is usually left to the Deaf person.
 
-About half of the 65 US disability-services offices in a National Deaf Center survey had 10 or fewer deaf students. The first interpreter request, the first group meeting, the first lunch: there may be nobody to ask who has done it. We checked 20 state universities, picked before looking. Of the 14 whose sites we could read, one had a signed video on its page about getting interpreters.
+Here the hearing person does some of the work. A Deaf person signs a sentence they want somebody to be able to sign to them. A private link shows it with their own English and how they mean it, so it is understood the same day. Then the other person learns it from that film and signs it back. IRIS 5 shows what it read. Only the Deaf person decides: "I understood you", or "Not yet".
 
-In Been There you sign your question. You confirm by watching a signed question, not by checking English. Then people who have been there answer in ASL, each answer played whole. No avatar answers anyone. If nobody has answered, it says "No answer yet" and points to people who can help today. It never pretends a question was sent.
-
-We are hearing and don't sign, and we chose the idea before Deaf people were involved. Our "For judges" page also shows the evidence against us.
+We are hearing, don't sign, and chose this idea before Deaf people were involved. No Deaf person has tested it yet. One sentence is not a language, and this does not replace learning ASL.
 <!-- end -->
 
-**Add one of these if it is true, and shorten the rest to fit:**
-
-- "[Name], who starts [a new job] in January, signed a real question. [Name] answered it in ASL [4 hours] later. Asked if it helped, [Name] signed: [their words]."
-- "[Two] paid Deaf signers recorded and approved every answer."
-- "No Deaf person has recorded for it or tested it yet. The answer seats are shown empty."
+**When signers have judged our tries,** replace the last paragraph with: "Two Deaf ASL signers, [A] and [B], paid whatever they said, chose [4] sentences. We three, hearing beginners, learned them. They understood [x] of [12] last tries; IRIS read [y]. [A] told us to change [this]. We did. One sentence is not a language."
 
 ## Which parts are new? (1000)
 
 <!-- answer -->
-All of it. The first commit is from 28 December 2026, inside the submission period. There was no earlier product. We used open-source libraries (Next.js, React and others, listed in package.json), the Atkinson Hyperlegible font, the Sign-Speak API and the Claude API.
+All of it. The first commit is from December 28, 2026, inside the submission period. There was no earlier product. On December 29 we changed the idea and rebuilt the app on our own code from the day before. We used open-source libraries (Next.js, React and others, listed in package.json), the Atkinson Hyperlegible font and the Sign-Speak API. An AI coding assistant helped write the code.
 <!-- end -->
 
 ## How is Sign-Speak's technology integrated? (1000)
 
 <!-- answer -->
-IRIS 5 is how a question gets in.
+IRIS 5 reads people who have only just learned a sentence, and the app shows its words as they are.
 
-Live: our server gets a one-use secret from POST /realtime/client_secrets, and the browser streams video straight to Sign-Speak over WebRTC. iris.5.glimpse gives a quick reading, iris.5.glance the final one. We search with both, so one bad reading can still reach the right question.
+A person films a try. After their own tick for that one film, our server sends exactly the stored file to POST /sign/translations with iris.5.glance. No hint, sentence or name goes with it, so IRIS cannot be led to the answer. No code and no AI compares or scores. The Deaf person sees IRIS's words only after deciding.
 
-Backup: if the live line is busy, the same recording goes to POST /sign/translations, so nobody signs twice. If IRIS is down, a saved reading is used and labelled with its date.
+IRIS can also draft the English of the Deaf person's own film. They correct it.
 
-No camera: "Watch a question find its answer" plays a stored signed clip and shows what IRIS read, live or saved, with its model and time. Some clips are made with POST /sign/generations, always labelled. They only ask, never answer.
+On the judges' link, IRIS reads clips made with POST /sign/generations, saved or right now. They are labelled as computer-generated.
 
-Every call passes one gate in our code (src/lib/gate.ts), which checks consent and your written approval. IRIS's reading is never shown as a person's words until they approve it. We publish what IRIS read beside what was signed, mistakes included.
+One gate in our code (src/lib/gate.ts) stands before every call from the app. Until you approve the app in writing, no person's film is read, and your AI's output shows on the judges' link only.
 <!-- end -->
-
-If Sign-Speak says no to publishing the mistakes (question 4 of the email), delete the last sentence and the table on the "For judges" page.
 
 ## Technical verification (1000)
 
 <!-- answer -->
-1. Hosted app, no login: [link]
-2. "For judges" page, with what to click for each criterion: [link]/proof
-3. Code: [repository link]. src/lib/live.ts is the live session, src/lib/signspeak.ts has every server call, src/lib/gate.ts is the consent gate.
-4. Tests: unit tests for the rules, and a real Chrome run with a fake camera and a stand-in for Sign-Speak. It covers the live path, the slower path, IRIS being down, consent, approval, phone size and accessibility rules (WCAG 2.2 AA, checked by axe).
-5. API usage: our calls to client_secrets, translations and generations are under the account [email you registered with].
-
-To see IRIS work without signing: open [judges' link], press "Watch a question find its answer", tick the box, press "Ask this".
+1. App, no login: [link]. Judges' link: [link with code]
+2. "For judges" page, with a two-minute check: [link]/proof
+3. Code: [repository link]. src/lib/signspeak.ts has every server call, src/lib/gate.ts the consent gate, src/lib/pairs.ts who may see what.
+4. Tests: unit tests for the rules, and a real Chrome run with two people, a fake camera and a stand-in for Sign-Speak. The stand-in answers by the film's own content, and a swap test proves that the words follow the film. Accessibility rules (axe, WCAG 2.2 AA) run on every main screen.
+5. API usage: our calls to translations and generations are under the account [email you registered with].
 <!-- end -->
 
 ## Product feedback
 
-Write this yourselves from real use. Some true starting points from building it:
+Write this yourselves from real use. True so far:
 
-- **Worked well:** two readings in one live session, quick and final. A one-use secret, so the key never reaches the browser.
-- **To improve, the big one:** sending live video 1280 pixels wide made IRIS read 0 of our 6 test clips right. At 640 it read 5 of 6. The docs mention 640x480 only as a way to be faster. Please say it also protects accuracy at the start of a call.
-- **To improve:** quick readings sometimes say "Captioned by aslcaptions.com" when nobody signed that. We filter it out.
-- **To improve:** a call took 5 to 7 seconds to be ready for us, from India. A way to open it early would help.
-- **To improve:** WebM files recorded by a browser have no length in them, and the file endpoint refuses them, so we repair them first.
-- **To improve:** the live session treats the first section as audio, so we had to offer a silent one. A line in the docs would help.
+- **To improve, the big one:** in our first tests, sending live video 1280 pixels wide made IRIS read 0 of 6 test clips right. At 640 it read 5 of 6. Please say in the docs that the size also protects accuracy at the start of a call.
+- **To improve:** quick live readings sometimes said "Captioned by aslcaptions.com" when nobody signed that.
 - **To improve:** clause 3.4 asks for written approval of every screen. A short standard consent screen for hackathons would save everyone time.
+- [What you saw when IRIS read you as beginners]
 
 ## Last check before pressing submit
 
-- [ ] `npm run check:live -- [link] --iris` says nothing is broken
-- [ ] The link opens in a private window, signed out, on a phone
-- [ ] The video is under 3 minutes, public or unlisted, and opens signed out
-- [ ] Everyone shown has approved the final cut and the app
-- [ ] No [brackets] left in any answer
-- [ ] All collaborators are listed. Nobody is on another team
+- [ ] `npm run check:live -- "[judges' link]" --iris` says nothing is broken
+- [ ] The link opens signed out, on a real iPhone and a real Android phone, and filming works on both
+- [ ] The video is under 3 minutes and opens signed out. No private or judges' link is visible in it
+- [ ] Everyone shown has approved the film and the app
+- [ ] No [brackets] left. All collaborators are listed, and nobody is on another team

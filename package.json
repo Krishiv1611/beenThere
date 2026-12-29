@@ -10,20 +10,16 @@
     "start": "next start -p 3210",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "library": "tsx scripts/library.ts",
-    "test:frozen": "tsx scripts/frozen-test.ts",
+    "pairs": "tsx scripts/pairs.ts",
+    "try-test": "node scripts/try-test.mjs",
+    "tries": "node scripts/tries.mjs",
     "check:live": "node scripts/check-live.mjs",
-    "film": "node scripts/film.mjs",
-    "test:browser": "node tests/browser/run.mjs",
-    "test:others": "node tests/browser/others.mjs",
-    "test:online": "node tests/browser/online.mjs",
-    "approval-pdf": "node scripts/approval-pdf.mjs"
+    "test:pair": "node tests/browser/pair.mjs",
+    "test:online": "node tests/browser/online.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "@fontsource/atkinson-hyperlegible": "^6.0.0",
     "@vercel/blob": "^3.0.1",
-    "fix-webm-duration": "^1.0.6",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
