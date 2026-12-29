@@ -2,6 +2,8 @@
 
 **Sign your question. Someone who's been there signs back.**
 
+Most sign language apps put a hearing person on the other side. This one is for Deaf people answering each other.
+
 For a Deaf person's first week at a college or job where nobody signs. You sign a question. Sign-Speak's IRIS 5 reads it and finds people who have been there, and they answer in ASL. If nobody has answered, the app says so.
 
 An entry for the Sign-Speak IRIS 5 Hackathon, December 2026. The whole app was written on or after 28 December 2026. Our early API tests are described on the "For judges" page.

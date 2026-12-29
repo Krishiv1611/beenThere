@@ -13,6 +13,7 @@ export default async function Proof() {
     <header className="top"><a className="brand" href="/">Been There</a><nav><a href="/">Back to the app</a></nav></header>
     <main><section className="doc">
       <h1>For judges</h1>
+      <p><b>Most sign language apps put a hearing person on the other side. This one is for Deaf people answering each other.</b></p>
       <p>A Deaf person signs a question about their first week somewhere nobody signs. Someone who has been there answers in ASL. If nobody has, the question goes to a signer, and the answer stays for the next person.</p>
       <h2>What to click</h2>
       <div className="table"><table><tbody>

@@ -8,7 +8,7 @@ Been There
 
 ## Short description
 
-Sign a question about your first week somewhere nobody signs. IRIS 5 reads it, and someone who's been there answers in ASL.
+Most sign language apps connect a Deaf person to a hearing one. Been There is for Deaf people answering each other: sign a question about your first week somewhere nobody signs, IRIS 5 reads it, and someone who's been there answers in ASL.
 
 ## What problem does it solve, and who is it for? (1000)
 

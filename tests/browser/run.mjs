@@ -93,6 +93,10 @@ try {
       check("recorded: read live, no file sent", !sent.length, sent.join()); check("recorded: live line is hung up", await p.evaluate(() => window.__live.hungUp)); check("recorded: signing leads to the right question", /sit/i.test(await p.locator(".choose li").first().innerText())); await shot(p, "20-recorded-did-you-mean");
       await p.locator(".choose li button.yellow").first().click(); await p.waitForSelector(".stage[data-phase=play]"); check("recorded: ends at an answer", true); check("recorded: no errors", !p.errors.length, p.errors.join(" | "));
     },
+    async leavingHangsUp() {
+      const p = await open(3304, {}, true), sent = []; p.on("request", (r) => /\/api\/read/.test(r.url()) && sent.push(1)); await p.getByRole("button", { name: "Ask with a recorded question" }).click(); await p.getByRole("button", { name: "Ask this" }).first().click(); await p.locator(".says b").waitFor();
+      await p.goBack(); await p.waitForFunction(() => window.__live.hungUp, null, { timeout: 6000 }).catch(() => {}); check("leaving while IRIS reads hangs up, and sends nothing more", (await p.evaluate(() => window.__live.hungUp)) && !sent.length);
+    },
     async recordedSlowerWay() {
       const p = await open(3304); await p.route("**/api/live", (r) => r.fulfill({ status: 502, json: { error: "busy" } })); await p.getByRole("button", { name: "Ask with a recorded question" }).click();
       const files = api.seen.files.length; await p.getByRole("button", { name: "Ask this" }).first().click(); await p.waitForSelector(".choose:not(.recorded)", { timeout: 20000 }); check("recorded, busy line: goes as a file", api.seen.files.length > files);

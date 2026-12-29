@@ -52,11 +52,12 @@ export function AskWithRecorded({ clips, onRead, onBack }: { clips: PublicClip[]
 
 /** IRIS's reading beside the signer's own words. The saved one is always there; the live one never replaces it. */
 export function WhatIrisRead({ clip }: { clip: PublicClip }) {
-  const video = useRef<HTMLVideoElement>(null), [busy, setBusy] = useState(""), [live, setLive] = useState(""), [note, setNote] = useState("");
+  const video = useRef<HTMLVideoElement>(null), gone = useRef(false), [busy, setBusy] = useState(""), [live, setLive] = useState(""), [note, setNote] = useState("");
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
   const run = async () => {
     setNote(""); setLive(""); const t0 = performance.now();
     try {
-      const r = await readStored(clip, video.current!, (s, t) => { setBusy(s); if (t !== undefined) setLive(t); }), s = ((performance.now() - t0) / 1000).toFixed(0);
+      const r = await readStored(clip, video.current!, (s, t) => { setBusy(s); if (t !== undefined) setLive(t); }, () => !gone.current), s = ((performance.now() - t0) / 1000).toFixed(0);
       setLive(r.final || r.quick || "(IRIS read nothing)"); setNote(r.way === "live" ? `Live, ${s} seconds in total, including the signing.` : `Read just now from the video file, ${s} seconds.`);
     } catch (e) { setNote(`Live reading is not available. ${e instanceof Error ? e.message : ""}`); } finally { setBusy(""); }
   };

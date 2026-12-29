@@ -82,8 +82,10 @@ export async function readClipLive(clipId: string, video: HTMLVideoElement, onTe
     await Promise.race([s.admitted, later(8000, "live line busy")]);
     await new Promise((r) => setTimeout(r, 1200)); // let the picture settle before the first sign
     s.start();
-    const ended = new Promise<void>((r) => video.addEventListener("ended", () => r(), { once: true }));
-    await video.play(); await ended; await new Promise((r) => setTimeout(r, 400));
+    // Leaving the page pauses the video, so "ended" would never come and the paid line would stay open.
+    const ended = new Promise<void>((r, no) => { video.addEventListener("ended", () => r(), { once: true }); video.addEventListener("pause", () => { if (!video.ended) no(new Error("stopped")); }, { once: true }); });
+    ended.catch(() => {});
+    await video.play(); await Promise.race([ended, later((video.duration || 20) * 1000 + 8000, "clip did not finish")]); await new Promise((r) => setTimeout(r, 400));
     return await s.stop();
   } finally { on = false; document.removeEventListener("visibilitychange", hidden); s?.close(); }
 }
