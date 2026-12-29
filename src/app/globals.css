@@ -113,7 +113,24 @@ video[data-flip="true"] { transform: scaleX(-1); }
 .counts { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 1.5rem; max-width: 36rem; } .counts dd { font-weight: 700; }
 .doc.wide > * { max-width: none; } .doc ol.steps { gap: 0.6rem; }
 
+/* A family's page */
+.asktop, .switch { background: var(--teal); color: var(--white); } .switch { background: var(--ink); padding-block: 1rem !important; } .switch .row { margin-top: 0.6rem; } .switch [aria-current] { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+.asktop > * + *, .promise > * + * { margin-top: 1.2rem; } .asktop :focus-visible, .switch :focus-visible, .promise :focus-visible { outline-color: var(--yellow); box-shadow: none; }
+.asktop h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); }
+.promise { background: var(--teal); color: var(--white); } .promise p { max-width: 50rem; }
+.typeask { max-width: 46rem; } .typeask .row { margin-top: 0.4rem; flex-wrap: nowrap; } .typeask input { flex: 1; min-width: 0; } .typeask .btn { flex: none; } section > .typeask { margin-top: 1.2rem; }
+.answers, .readyasks ul { display: grid; gap: 1.4rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); margin-top: 1rem; align-items: start; } .readyasks ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 19rem)); }
+.answers img, .readyasks img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 20%; border-radius: 6px; }
+.answers li > button, .readyasks button { width: 100%; display: grid; gap: 0.6rem; justify-items: start; border-radius: 6px; } .answers li > button > span, .readyasks span { font-weight: 700; font-size: 1.15rem; line-height: 1.3; } .answers li > button:hover > span, .readyasks button:hover span { text-decoration: underline; text-underline-offset: 0.18em; }
+.answers li { display: grid; gap: 0.5rem; } .answers .row, .asks .row { margin-top: 0.3rem; } .answers b.btn { display: inline-flex; align-items: center; border-color: var(--ink); } .answers .btn.yellow, .asks .btn.yellow, .settings .btn.yellow { border-color: var(--ink); }
+.inbox { display: grid; gap: 2rem; } .inbox > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.6rem; align-items: center; } .inbox > li > :only-child { grid-column: 1 / -1; } .inbox h2 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); }
+.asks { display: grid; gap: 1rem; margin-top: 1rem; } .asks li { border-left: 4px solid var(--teal); padding-left: 1rem; } .ideas { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1rem; }
+.people { display: grid; gap: 0.4rem; } .sure { display: inline-flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; } .settings .link { max-width: 46rem; }
+.askfilm { max-width: 24rem; } .found { border-top: 6px solid var(--teal); padding-top: 1.2rem; } .found .answers { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); } .found h2:focus { outline: none; } .found .row + p { margin-top: 0.8rem; } .panel form { display: grid; gap: 0.5rem; } .panel form .row { margin-top: 0.4rem; }
+.first { display: grid; gap: 0.7rem; } .first .english { margin-top: 0; } .asked { justify-self: end; background: var(--yellow); color: var(--ink); font-weight: 700; font-size: 1.15rem; padding: 0.6rem 1rem; border-radius: 14px 14px 2px 14px; }
+
 @media (max-width: 760px) {
+  .inbox > li { grid-template-columns: minmax(0, 1fr); }
   main > section, main > form { padding-block: 1.8rem; }
   .hero, .two { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
   /* On a phone the other person's film takes the full width, and the mirror stands under it. */

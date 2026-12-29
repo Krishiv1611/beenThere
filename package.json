@@ -11,9 +11,12 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "pairs": "tsx scripts/pairs.ts",
+    "family": "tsx scripts/family.ts",
+    "search-test": "tsx scripts/search-test.ts",
     "try-test": "node scripts/try-test.mjs",
     "tries": "node scripts/tries.mjs",
     "check:live": "node scripts/check-live.mjs",
+    "test:family": "node tests/browser/family.mjs",
     "test:pair": "node tests/browser/pair.mjs",
     "test:online": "node tests/browser/online.mjs"
   },

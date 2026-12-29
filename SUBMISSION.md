@@ -8,21 +8,23 @@ Been There
 
 ## Short description
 
-Sign something you have always wanted a hearing person to sign to you. They learn it from your film and sign it back. IRIS 5 shows what it read; only you decide if you understood. No Deaf person has tested it yet.
+Ask your Deaf mom anything, in sign language, and she answers in her own signing. IRIS 5 reads your question and finds the film she really made. Not answered yet? It goes to her. AI never makes her up. No Deaf family has tested it yet.
 
-**When two signers have taken part:** replace the last sentence with "Two Deaf signers chose the sentences. Three hearing beginners learned them, bad tries included."
+**When a real parent has taken part:** replace the last sentence with what they said, with their permission.
 
 ## What problem does it solve, and who is it for? (1000)
 
 <!-- answer -->
-For Deaf people surrounded by people who don't sign. In one US study, 80.6% of 175 deaf adults with hearing parents recalled following the family talk around them only sometimes to never as children. Bridging that gap is usually left to the Deaf person.
+Deaf parents and their families, near or far. A parent's recipes, stories and advice in ASL can be lost in long videos that are hard to search, or were never filmed at all. And you can't ask a video a question.
 
-Here the hearing person does some of the work. A Deaf person signs a sentence they want somebody to be able to sign to them. A private link shows it with their own English and how they mean it, so it is understood the same day. Then the other person learns it from that film and signs it back. IRIS 5 shows what it read. Only the Deaf person decides: "I understood you", or "Not yet".
+With Been There, a Deaf parent signs short answers in their own words. Anybody in the family signs a question, at any time. IRIS 5 reads it, the app asks "Did you mean this?", and the parent's own film plays. If they never answered it, the question goes to them. They answer, or leave it, and the answer stays for the whole family.
 
-We are hearing, don't sign, and chose this idea before Deaf people were involved. No Deaf person has tested it yet. One sentence is not a language, and this does not replace learning ASL.
+AI never makes the parent up. They check every English word and can hide or delete any film. A child can also learn a sentence from the film and sign it back. Only the parent decides: "I understood you", or "Not yet".
+
+We are hearing and don't sign, and chose this idea before Deaf people were involved. No Deaf family has tested it yet.
 <!-- end -->
 
-**When signers have judged our tries,** replace the last paragraph with: "Two Deaf ASL signers, [A] and [B], paid whatever they said, chose [4] sentences. We three, hearing beginners, learned them. They understood [x] of [12] last tries; IRIS read [y]. [A] told us to change [this]. We did. One sentence is not a language."
+**When a Deaf family has used it,** replace the last paragraph with: "[Name], a Deaf [parent], signed [x] answers for [their] family. [They] told us to change [this]. We did."
 
 ## Which parts are new? (1000)
 
@@ -33,15 +35,15 @@ All of it. The first commit is from December 28, 2026, inside the submission per
 ## How is Sign-Speak's technology integrated? (1000)
 
 <!-- answer -->
-IRIS 5 reads people who have only just learned a sentence, and the app shows its words as they are.
+Without IRIS 5 you could not ask in ASL.
 
-A person films a try. After their own tick for that one film, our server sends exactly the stored file to POST /sign/translations with iris.5.glance. No hint, sentence or name goes with it, so IRIS cannot be led to the answer. No code and no AI compares or scores. The Deaf person sees IRIS's words only after deciding.
+1. A signed question: after the signer's tick for that one film, our server sends exactly the stored file to POST /sign/translations with iris.5.glance. No hint goes with it. The person sees what IRIS read, and can change it. Our own search then offers the parent's matching films.
+2. The parent's answer: IRIS drafts the English. It loses details in stories, so the parent corrects it before anybody can see or find it.
+3. Signing back: the learner can see what IRIS read. The parent sees that only after deciding, so it can't sway them.
 
-IRIS can also draft the English of the Deaf person's own film. They correct it.
+The sample family on the judges' link was made with POST /sign/generations. It is labelled on every screen, and IRIS reads it live.
 
-On the judges' link, IRIS reads clips made with POST /sign/generations, saved or right now. They are labelled as computer-generated.
-
-One gate in our code (src/lib/gate.ts) stands before every call from the app. Until you approve the app in writing, no person's film is read, and your AI's output shows on the judges' link only.
+One gate in our code (src/lib/gate.ts) stands before every reading. Until you approve the app in writing, no person's film is read, and your AI's output shows on the judges' link only.
 <!-- end -->
 
 ## Technical verification (1000)
@@ -49,9 +51,10 @@ One gate in our code (src/lib/gate.ts) stands before every call from the app. Un
 <!-- answer -->
 1. App, no login: [link]. Judges' link: [link with code]
 2. "For judges" page, with a two-minute check: [link]/proof
-3. Code: [repository link]. src/lib/signspeak.ts has every server call, src/lib/gate.ts the consent gate, src/lib/pairs.ts who may see what.
-4. Tests: unit tests for the rules, and a real Chrome run with two people, a fake camera and a stand-in for Sign-Speak. The stand-in answers by the film's own content, and a swap test proves that the words follow the film. Accessibility rules (axe, WCAG 2.2 AA) run on every main screen.
-5. API usage: our calls to translations and generations are under the account [email you registered with].
+3. Code: [repository link]. src/lib/signspeak.ts has every server call, gate.ts the consent gate, family.ts who may see what, search.ts the search.
+4. Search test: 28 new questions, never used for tuning. Right answer first for 16 of 18, nothing found for 2, never a wrong one first. Of 10 unanswered questions, it said so for 8. We wrote and typed these questions.
+5. Unit tests for the rules, and real Chrome runs with a fake camera and a stand-in for Sign-Speak. Accessibility rules (axe, WCAG 2.2 AA) run on every main screen.
+6. API usage: our calls to translations and generations are under the account [email you registered with].
 <!-- end -->
 
 ## Product feedback

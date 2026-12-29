@@ -31,3 +31,23 @@ export type PairView = { role: Role; me: string; other: string; joined: boolean;
 export type Shown = { pairId: string; sender: string; learner: string; sentence: { id: string; english: string; meant?: string }; first: { id: string; read?: string }; last: { id: string; read?: string }; tries: number };
 /** Signed by Sign-Speak's computer-generated signer. Only judges see it before approval. Always labelled. */
 export type Sample = { film: Film; text: string; reading?: Reading };
+
+/** ---- A family's page. One person answers, in their own signing. The others ask. ---- */
+export type FamilyRole = "teller" | "family";
+/** made: signed by Sign-Speak's computer-generated signer. The file belongs to the sample family, so it is shared and never deleted with one page. */
+export type Clip = Film & { made?: true };
+export type FamilyMeta = { id: string; at: string; /** What the family calls the person who answers. */ teller: string; /** Opened from the judges' link, with computer-generated signers. */ sample?: true };
+export type Person = { name: string; role: FamilyRole; at: string; hash?: string; invite?: string; agreed?: string };
+export type Ask = { by: string; text: string; at: string; film?: Clip; /** She can see it from this moment. */ sent?: string; /** She left it. She never has to say why. */ left?: true; answer?: string };
+export type Answer = { film: Clip; question: string; ask?: string; askedBy?: string };
+export type SignBack = { answer: string; by: string; film: Clip };
+export type Family = {
+  meta: FamilyMeta; people: Record<string, Person>; asks: Record<string, Ask>; answers: Record<string, Answer>; words: Record<string, Words>; also: Record<string, string>;
+  tries: Record<string, SignBack>; shared: Record<string, string>; verdicts: Record<string, Verdict>; readings: Record<string, Reading>;
+};
+export type BackView = { id: string; by: string; mine: boolean; at: string; made?: true; sent: boolean; canRead: boolean; verdict?: Verdict["value"]; reading?: ReadView };
+export type AnswerView = { id: string; question: string; askedBy?: string; english: string; at: string; seconds: number; made?: true; shown: boolean; canRead: boolean; draft?: ReadView; backs: BackView[] };
+export type AskView = { id: string; text: string; by: string; at: string; film: boolean; made?: true; canRead: boolean; draft?: ReadView; state: "draft" | "waiting" | "left" | "answered"; answer?: string };
+export type FamilyView = { role: FamilyRole; me: string; teller: string; tellerJoined: boolean; sample: boolean; people: { id: string; name: string; joined: boolean }[]; answers: AnswerView[]; asks: AskView[]; /** Ready films for judges. */ ready: { id: string; text: string }[] };
+/** One film of the sample family, made once by scripts/family.ts. */
+export type SampleFilm = { film: Clip; kind: "answer" | "later" | "ask"; question: string; english: string; reading?: Reading };

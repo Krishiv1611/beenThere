@@ -21,12 +21,12 @@ export function Film({ title, max, onTake, onClose }: { title: string; max: numb
   /** The still picture comes from the filming itself: an iPhone does not reliably jump inside a fresh recording. */
   const grab = () => { const v = lens.current; if (!v?.videoWidth) return; const c = document.createElement("canvas"), k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height); stills.current.push(new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.8))); };
   function film() {
-    const parts: Blob[] = [], r = new MediaRecorder(stream.current!, { mimeType: TYPE, videoBitsPerSecond: 1_300_000 }), t0 = performance.now(); stills.current = [];
+    const parts: Blob[] = [], r = new MediaRecorder(stream.current!, { mimeType: TYPE, videoBitsPerSecond: Math.min(1_300_000, Math.floor((TOO_BIG * 7) / (max + 1))) }), t0 = performance.now(); stills.current = [];
     r.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
     r.onstop = async () => {
       const seconds = (performance.now() - t0) / 1000, video = new Blob(parts, { type: "video/mp4" }), pics = (await Promise.all(stills.current)).filter((b): b is Blob => !!b); if (gone.current) return;
       if (!video.size || !pics.length || video.size > TOO_BIG) { setMsg(video.size > TOO_BIG ? "That film came out too big. Please film it again, a little shorter." : "The camera gave us no picture. Please film it again."); return setStep("ready"); }
-      off(); onTake({ video, poster: pics[Math.floor(pics.length * 0.5)], seconds: Math.min(seconds, 19.9), url: URL.createObjectURL(video) });
+      off(); onTake({ video, poster: pics[Math.floor(pics.length * 0.5)], seconds: Math.min(seconds, max + 0.9), url: URL.createObjectURL(video) });
     };
     r.start(); rec.current = { r, t0 }; grab(); setSec(0); setStep("film");
   }

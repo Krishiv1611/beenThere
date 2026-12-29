@@ -1,0 +1,32 @@
+{
+  "about": "We wrote these, not a Deaf family. 'tuned' was used while writing src/lib/search.ts. 'fresh' was written before its first run and never used for tuning. want null means she has not answered it.",
+  "answers": [
+    { "id": "met", "question": "How did you and Dad meet?", "english": "I met your dad at a Deaf club dance. He stepped on my foot." },
+    { "id": "soup", "question": "How do I make your soup?", "english": "Cook the onions slowly. When they are brown, add the water." },
+    { "id": "little", "question": "What were you like when you were little?", "english": "I climbed every tree. My mother was always worried." },
+    { "id": "job", "question": "What was your first job?", "english": "My first job was in a bakery. I started at four in the morning." },
+    { "id": "scared", "question": "What should I do when I'm scared?", "english": "Do not wait for people to understand you. Go first." },
+    { "id": "born", "question": "What did you think when you first saw me?", "english": "I looked at your hands first. I knew they would talk to me." },
+    { "id": "school", "question": "What was your school like?", "english": "I lived at the Deaf school. At night we signed under the blankets with a flashlight." },
+    { "id": "name", "question": "How did you choose my name?", "english": "Your father wanted Rose. I wanted Emma. I won." },
+    { "id": "wedding", "question": "What was your wedding like?", "english": "It rained all day. Everyone danced in wet shoes." },
+    { "id": "grandma", "question": "What was Grandma like?", "english": "She never learned to sign. She wrote me a letter every week." },
+    { "id": "baby", "question": "How do I get the baby to sleep?", "english": "Put your hand on his back. Breathe slowly. He will copy you." },
+    { "id": "friends", "question": "How do I make friends at a new school?", "english": "Sit next to somebody who is alone. Share your food." }
+  ],
+  "tuned": [
+    ["How did you meet Dad?", "met"], ["Where did you meet my father?", "met"], ["Tell me about when you met Dad.", "met"], ["How do I cook your soup?", "soup"], ["I want to make the soup. What do I do first?", "soup"], ["Can you show me the onion soup?", "soup"],
+    ["What did you do as a kid?", "little"], ["Were you a good child?", "little"], ["Where did you work first?", "job"], ["When did you start working?", "job"], ["I'm afraid. What do I do?", "scared"], ["What do I do if I'm nervous?", "scared"],
+    ["What did you think when I was born?", "born"], ["Tell me about your school.", "school"], ["Did you like school?", "school"], ["Why did you name me Emma?", "name"], ["Who picked my name?", "name"], ["Tell me about your wedding.", "wedding"], ["What was your mother like?", "grandma"], ["The baby won't sleep. Help!", "baby"], ["I have no friends at school.", "friends"],
+    ["What is your favorite color?", null], ["How do I fix the car?", null], ["Why did you and Aunt Rosa stop talking?", null], ["Do you believe in God?", null], ["How do I make your bread?", null], ["What did Dad say before he died?", null], ["Where is the house key?", null], ["When is your birthday?", null], ["What was your first car?", null], ["Are you proud of me?", null]
+  ],
+  "fresh": [
+    ["How did you fall in love with Dad?", "met"], ["Where did you and Papa first meet?", "met"], ["What's your soup recipe?", "soup"], ["How long do the onions cook?", "soup"],
+    ["What were you like as a little girl?", "little"], ["Did you climb trees when you were small?", "little"], ["How old were you when you got your first job?", "job"], ["Did you really work in a bakery?", "job"],
+    ["I'm scared to talk to people.", "scared"], ["What was it like when I was born?", "born"], ["What did you think the first time you saw me?", "born"], ["What was the Deaf school like?", "school"],
+    ["Did you live at school?", "school"], ["Why did you choose this name for me?", "name"], ["Did it rain at your wedding?", "wedding"], ["Did Grandma know how to sign?", "grandma"],
+    ["How do I put the baby to sleep?", "baby"], ["How can I make new friends?", "friends"], ["How do I make rice?", null], ["What is your middle name?", null],
+    ["Did you ever break a bone?", null], ["What was the hardest day of your life?", null], ["Can I come home for the holidays?", null], ["Who taught you to drive?", null],
+    ["Do you miss Grandpa?", null], ["What did you want to be when you grew up?", null], ["How do I iron a shirt?", null], ["Why are you angry with me?", null]
+  ]
+}

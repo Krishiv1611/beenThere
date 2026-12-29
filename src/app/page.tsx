@@ -1,14 +1,18 @@
-import { Exchange, NoExchange } from "@/components/First.tsx";
-import { Top } from "@/components/parts.tsx";
+import { SampleDoor } from "@/components/SampleDoor.tsx";
+import { SignedClip } from "@/components/SignedClip.tsx";
+import { Outline, Top } from "@/components/parts.tsx";
+import { sampleFilms } from "@/lib/family-sample.ts";
 import { outputShown, switches } from "@/lib/gate.ts";
-import { shownPairs } from "@/lib/pairs.ts";
 import { isJudge } from "@/lib/server.ts";
 export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<{ judge?: string | string[] }> }) {
-  const { judge } = await searchParams, ok = isJudge(judge), code = ok ? String(judge) : "", s = switches(), x = (await shownPairs(outputShown(s, false)).catch(() => []))[0];
-  return <><Top judge={code} /><main id="main"><section className="hero"><div><h1>Say it to me. <em>In my language.</em></h1>
-      <p className="lead">Sign something you have always wanted a hearing person to sign to you. They learn it from you, and sign it back. Only you decide if you understood.</p>
-      <div className="row"><a className="btn yellow big" href="/say">Say it</a>{(s.approved || ok) && <a className="btn line big" href={`/try${code && `?judge=${encodeURIComponent(code)}`}`}>Watch IRIS read signing</a>}</div></div>{x ? <Exchange x={x} /> : <NoExchange />}</section>
-    <section className="how"><h2>How it goes</h2><ol><li><b>You sign it.</b> One sentence, in ASL. You say what it means, and how you mean it.</li><li><b>They understand it today.</b> A private link shows your signing and your words.</li><li><b>They learn it from you.</b> Your film beside their mirror. They film a try.</li><li><b>You decide.</b> “I understood you”, or “Not yet”. Nobody gets a score.</li></ol></section></main>
-    <footer><p>Made by three hearing people who don&apos;t sign. {!x && "No exchange is shown here yet. "}{!s.approved && "IRIS stays off for people's own films until Sign-Speak approves this app. "}One sentence is not a language. This does not replace learning ASL.</p><p><a href={`/proof${code && `?judge=${encodeURIComponent(code)}`}`}>How it was made and tested</a> <a href="https://www.sign-speak.com/legal/customer" target="_blank" rel="noreferrer">Sign-Speak&apos;s terms</a> <a href="https://www.sign-speak.com/legal/privacy" target="_blank" rel="noreferrer">Privacy</a></p></footer></>;
+  const { judge } = await searchParams, ok = isJudge(judge), code = ok ? String(judge) : "", s = switches(), q = code && `?judge=${encodeURIComponent(code)}`, films = outputShown(s, ok) ? await sampleFilms().catch(() => []) : [], x = films.find((f) => f.kind === "answer" && /soup/.test(f.question));
+  return <><Top judge={code} /><main id="main"><section className="hero"><div><h1>Ask Mom anything. <em>She answers in her own signing.</em></h1>
+      <p className="lead">She signs the small things: her soup, how she met Dad, what to do when you&apos;re scared. You sign a question, any time, and she is there.</p>
+      <div className="row">{x ? <SampleDoor judge={code} /> : <a className="btn yellow big" href="/start">Start your family&apos;s page</a>}{x && <a className="btn line big" href="/start">Start your family&apos;s page</a>}</div></div>
+      {x ? <div className="first"><p className="asked">“{x.question}”</p><SignedClip src={`/api/family/sample/${x.id}${q}`} poster={`/api/family/sample/${x.id}${q ? q + "&" : "?"}poster`} label={`Computer-generated signer: ${x.english}`} autoPlay loop /><p className="english">“{x.english}”</p><p><span className="tag">Computer-generated signer</span> In your family, it is really her.</p></div>
+        : <div className="first"><p className="asked">“How do I make your soup?”</p><Outline>This place is for somebody you love.</Outline></div>}</section>
+    <section className="how"><h2>How it goes</h2><ol><li><b>She signs, you ask.</b> She films short answers when she likes. You sign a question, or write it.</li><li><b>IRIS 5 reads your question.</b> You see the words, and can change them.</li><li><b>“Did you mean this?”</b> Nothing plays until you say yes. Then it is her, in her own film.</li><li><b>Not answered yet?</b> She gets your question. Her answer stays for the whole family.</li></ol></section>
+    <section className="promise"><h2>AI never makes her up</h2><p className="lead">It reads your question. It does not sign for her, finish her sentences or guess what she would say. She checks every word, and she can hide or delete any film.</p><p>And when you want to say it back: learn her sentence from her own film, and sign it to her. Only she decides if she understood you.</p></section></main>
+    <footer><p>For Deaf parents, grandparents, aunts and uncles, and everybody who wants to ask them. Made by three hearing people who don&apos;t sign. No Deaf family has tested it yet.{!s.approved && " IRIS stays off for people's own films until Sign-Speak approves this app. Until then you write your question."}</p><p><a href={`/one${q}`}>One sentence, for one person</a> <a href={`/proof${q}`}>How it was made and tested</a> <a href="https://www.sign-speak.com/legal/customer" target="_blank" rel="noreferrer">Sign-Speak&apos;s terms</a> <a href="https://www.sign-speak.com/legal/privacy" target="_blank" rel="noreferrer">Privacy</a></p></footer></>;
 }

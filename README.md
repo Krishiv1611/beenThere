@@ -1,32 +1,36 @@
 # Been There
 
-**Say it to me. In my language.**
+**Ask Mom anything. She answers in her own signing.**
 
-A Deaf person signs something they have always wanted a hearing person to sign to them. That person understands it today, learns it from the film, and signs it back. The Deaf person alone decides: "I understood you", or "Not yet".
+A Deaf parent signs short answers in their own words: the soup, how they met Dad, what to do when you're scared. The family asks by signing, at any time. IRIS 5 reads the question, the app asks "Did you mean this?", and the parent's own film plays. If there is no answer yet, the question goes to them, and their answer stays for the whole family.
+
+**AI never makes them up.** It reads the question. It does not sign, finish sentences or guess for anybody.
 
 An entry for the Sign-Speak IRIS 5 Hackathon, December 2026. Written on or after December 28, 2026.
 
-**Status:** the app works on our own computer. No Deaf person has used it or judged our tries yet. Made by three hearing people who don't sign.
+**Status:** the app works on our own computer. No Deaf family has used it yet. The sample family is computer-generated and says so on every screen. Made by three hearing people who don't sign.
 
 ## Check it in two minutes
 
-1. Open the judges' link and press "Watch IRIS read signing". Tick the box and press "Read it now".
-2. Press "Say it", write two names, and film anything. Get the link for the other person.
-3. Open that link in another browser window. You are now the learner: learn it, film a try, send it.
-4. In the first window, decide: "I understood you", or "Not yet".
-5. Delete everything at the bottom of the page.
+1. Open the judges' link and press "Ask a sample family".
+2. Pick "How did you meet Dad?" and let IRIS read it. Say yes, and she answers.
+3. Pick "What did you think when you first saw me?" She has not answered it, and the app says so. Press "Ask Mom".
+4. Press "You are Mom", and answer. IRIS drafts the English, and you correct it.
+5. Press "You are Sam", and watch her answer.
 
 ## How it works
 
 | Step | What happens |
 |---|---|
-| Say it | One film, up to 15 seconds, made in the browser. The signer writes the English and, if they like, how they mean it. IRIS 5 can draft the English, but only after a tick for that one film |
-| Understand it | A private link shows the signing with those words. It works once, for one person |
-| Learn it | The film loops beside a mirror. The try stays in the browser until its owner sends it |
-| IRIS reads | With the learner's own tick, our server sends exactly the stored file to `POST /sign/translations` with `iris.5.glance`. No hint, sentence or name goes with it. The page shows IRIS's words as they are. No code and no AI scores a try |
-| Decide | Only the Deaf person can. They see IRIS's words after deciding, never before |
+| Tell | The parent films an answer, up to 40 seconds. IRIS can draft the English. The parent corrects it, and only then the family can see it |
+| Ask | Somebody signs a question, or writes it. After their tick for that one film, our server sends exactly that file to `POST /sign/translations` with `iris.5.glance`. No hint goes with it. They see what IRIS read and can change it |
+| Find | [`src/lib/search.ts`](src/lib/search.ts) compares the words with answers the parent has shown, on our own server. It offers at most three, or none. Nothing plays before a yes. A confirmed question is remembered, so the same words find it next time |
+| Not answered | The parent gets the question with its film, and answers or leaves it, without giving a reason |
+| Sign it back | Learn the parent's sentence from their film, and sign it to them. Only they decide: "I understood you", or "Not yet" |
 
-**Rules in code.** [`src/lib/gate.ts`](src/lib/gate.ts): before Sign-Speak approves the app in writing, no person's film is read, and IRIS's words and generated signers show on the judges' link only. [`src/lib/pairs.ts`](src/lib/pairs.ts): what each of the two people may see. Films are served only through our server.
+There is also a page for [one sentence between two people](src/app/one/page.tsx), at `/one`.
+
+**Rules in code.** [`src/lib/gate.ts`](src/lib/gate.ts): before Sign-Speak approves the app in writing, no person's film is read, and IRIS's words and generated signers show on the judges' link only. [`src/lib/family.ts`](src/lib/family.ts): what each person in a family may see. [`src/lib/pairs.ts`](src/lib/pairs.ts): the same for two people. Films are served only through our server.
 
 ## Run it
 
@@ -35,6 +39,7 @@ Needs Node 24 or newer and ffmpeg.
 ```
 npm install
 cp .env.example .env.local     # add your keys
+npm run family -- sample       # the sample family for judges: nine labelled computer-generated films (needs a Sign-Speak key)
 npm run pairs -- sample-set    # optional: four labelled computer-generated clips for judges (needs a Sign-Speak key)
 npm run dev                    # http://localhost:3210
 ```
@@ -44,14 +49,16 @@ npm run dev                    # http://localhost:3210
 1. Import the repository into a host for Next.js, such as Vercel.
 2. Add an Upstash Redis database and a Vercel Blob store. **Create the Blob store as a private one.** A public one refuses our films.
 3. Set the values in `.env.example`. Leave `SIGN_SPEAK_APPROVED=no` until Sign-Speak approves in writing.
-4. Put the same storage keys in your own `.env.local` and run `npm run pairs -- sample-set`. The clips then go online.
+4. Put the same storage keys in your own `.env.local` and run `npm run family -- sample` and `npm run pairs -- sample-set`. The clips then go online.
 5. `npm run check:live -- "https://your-address/?judge=CODE" --iris`, then try it on a real iPhone and a real Android phone.
 
 ## Tests
 
 ```
 npm test                                # who may see what, the gate, the numbers
-npm run build && npm run test:pair      # two people in real Chrome with a fake camera, and accessibility rules
+npm run build && npm run test:family    # a whole family in real Chrome with a fake camera, and accessibility rules
+npm run search-test                     # does the search find her answer? Prints every miss
+npm run test:pair      # two people in real Chrome with a fake camera, and accessibility rules
 npm run test:online                     # online storage, with stand-ins (needs openssl)
 npm run try-test -- clips               # our own test: can IRIS read beginners? Uses credit
 npm run tries -- clips/results.json 2   # puts every try on the judges' page, misses first

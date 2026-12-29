@@ -1,0 +1,73 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { inDanger } from "@/lib/danger.ts";
+import type { AnswerView, AskView } from "@/lib/types.ts";
+import { type Common, LetRead, LinkOut, Made, Reads, Still, Sure, useReads } from "./FamilyParts.tsx";
+import type { Place } from "./FamilyPage.tsx";
+import { CantFilm, openCamera } from "./Film.tsx";
+import { Danger } from "./parts.tsx";
+import { SignedClip } from "./SignedClip.tsx";
+
+type P = Common & { setPlace: (p: Place) => void; film: boolean };
+
+/** The family's side: one question, and everything already answered. */
+export function AskSide({ v, act, src, setPlace, film, error }: P) {
+  const [text, setText] = useState(""), [link, setLink] = useState(""), [busy, setBusy] = useState(false), drafts = v.asks.filter((q) => q.state === "draft"), sent = v.asks.filter((q) => q.state !== "draft");
+  const ready = async (id: string) => { setBusy(true); const b = await act({ action: "ready", id }); setBusy(false); if (b) setPlace({ at: "ask", id: String(b.made) }); };
+  return <><section className="asktop"><h1 tabIndex={-1}>Ask {v.teller} anything.</h1>{error}
+      {v.ready.length > 0 && <div className="readyasks"><h2>Pick a signed question</h2><ul>{v.ready.map((r) => <li key={r.id}><button disabled={busy} onClick={() => ready(r.id)}><Still src={src(r.id)} /><span>“{r.text}”</span></button></li>)}</ul></div>}
+      <div className="row">{film && <button className={v.ready.length ? "btn line" : "btn yellow big"} onClick={() => setPlace({ at: "film", to: { kind: "ask" } })}>Sign your question</button>}</div>{!film && <CantFilm />}
+      <form className="typeask" onSubmit={(e) => { e.preventDefault(); if (text.trim()) setPlace({ at: "ask", text: text.trim() }); }}><label htmlFor="ask">Or write it</label><div className="row"><input id="ask" type="text" maxLength={300} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn line" disabled={!text.trim()}>Ask</button></div></form></section>
+    {!v.tellerJoined && <section className="panel"><h2>{v.teller} is not here yet</h2><p>Nobody answers without agreeing first. Send {v.teller} their own link.</p>{link ? <LinkOut link={link} name={v.teller} /> : <div className="row"><button className="btn yellow" onClick={async () => { const b = await act({ action: "invite-teller" }); if (b) setLink(`${location.origin}/f/${b.invite}`); }}>Get {v.teller}&apos;s link</button></div>}</section>}
+    {(sent.length > 0 || drafts.length > 0) && <section><h2>Your questions</h2><ul className="asks">{[...sent, ...drafts].map((q) => <Mine key={q.id} q={q} v={v} act={act} setPlace={setPlace} />)}</ul></section>}
+    <section><h2>{v.teller}&apos;s answers</h2>{v.answers.length ? <ul className="answers">{v.answers.map((a) => <li key={a.id}><button onClick={() => setPlace({ at: "answer", id: a.id })}><Still src={src(a.id)} /><span>{a.question}</span></button></li>)}</ul> : <p>None yet. Ask the first question.</p>}</section>
+    <section className="settings"><Sure label="Leave this page" sure="Your own films and questions will be deleted." onYes={() => act({ action: "leave" })} /></section></>;
+}
+function Mine({ q, v, act, setPlace }: { q: AskView; v: P["v"]; act: P["act"]; setPlace: P["setPlace"] }) {
+  const forget = () => act({ action: "forget", id: q.id });
+  return <li><p><b>{q.text ? `“${q.text}”` : "A question you signed"}</b></p>
+    <p>{q.state === "answered" ? `${v.teller} answered you.` : q.state === "left" ? `${v.teller} left this one.` : q.state === "waiting" ? `${v.teller} has your question.` : "Not sent yet."}</p>
+    <div className="row">{q.state === "answered" && <button className="btn yellow" onClick={async () => { setPlace({ at: "answer", id: q.answer! }); await forget(); }}>Watch the answer</button>}{q.state === "draft" && <button className="btn line" onClick={() => setPlace({ at: "ask", id: q.id })}>Go on</button>}{q.state !== "answered" && <button className="btn link" onClick={forget}>{q.state === "left" ? "OK" : "Take it back"}</button>}</div></li>;
+}
+
+/** Reads the question, offers what was answered before, and plays nothing until the person who asked says yes. */
+export function AskStep({ v, act, src, url, onView, error, back, setPlace, id, typed }: P & { id?: string; typed?: string }) {
+  const q = v.asks.find((x) => x.id === id), draft = q?.draft, [text, setText] = useState(typed ?? q?.text ?? ""), [found, setFound] = useState<{ ids: string[]; for: string } | null>(null), [busy, setBusy] = useState(false), read = draft?.state === "done" ? (draft.text ?? "") : "", used = useRef(false), result = useRef<HTMLHeadingElement>(null);
+  useReads(id, draft, url, onView);
+  const look = useCallback(async (t: string) => { setBusy(true); const b = await act({ action: "find", text: t }); setBusy(false); if (b) setFound({ ids: b.found as string[], for: t }); }, [act]);
+  useEffect(() => { if (used.current) return; const t = typed ?? read; if (t) { used.current = true; setText(t); void look(t); } }, [typed, read, look]);
+  useEffect(() => { if (found) result.current?.focus({ preventScroll: true }); }, [found]);
+  const changed = !!found && found.for !== text.trim(), hits = (found?.ids ?? []).flatMap((x) => v.answers.find((a) => a.id === x) ?? []), made = q?.made;
+  // The question has found its answer, so its film has no more work to do.
+  const yes = async (a: AnswerView) => { setBusy(true); await act({ action: "meant", id: a.id, text: found!.for }); if (id) await act({ action: "forget", id }); setPlace({ at: "answer", id: a.id }); };
+  const send = async () => { setBusy(true); const b = await act({ action: "ask", id, text: text.trim() }); setBusy(false); if (b) back(); };
+  const open = !id || !!draft || !q?.canRead;
+  return <>{inDanger(text) && <Danger />}<section className="panel wide"><h1 tabIndex={-1}>Your question</h1>{error}
+    {id && <div className="askfilm"><SignedClip src={src(id)} poster={src(id) + "?poster"} label="Your signed question" autoPlay /><Made made={made} /></div>}
+    {id && !draft && q?.canRead && <LetRead id={id} label="Read my question" act={act} made={made} />}<Reads r={draft} />
+    {id && !q?.canRead && !draft && <p>IRIS stays off for people&apos;s own films until Sign-Speak approves this app. Please write what you signed.</p>}
+    {open && draft?.state !== "working" && <form onSubmit={(e) => { e.preventDefault(); void look(text.trim()); }}><label htmlFor="q">{read ? "Not quite right? Change it here." : "In English"}</label><textarea id="q" rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />{(!found || changed) && <div className="row"><button className="btn yellow" disabled={busy || !text.trim()}>Find the answer</button></div>}</form>}
+    {id && !draft && q?.canRead && <details><summary>I would rather write it</summary><form onSubmit={(e) => { e.preventDefault(); void look(text.trim()); }}><label htmlFor="q2">In English</label><textarea id="q2" rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} /><div className="row"><button className="btn line" disabled={busy || !text.trim()}>Find the answer</button></div></form></details>}
+    {found && !changed && <div className="found"><h2 ref={result} tabIndex={-1}>{hits.length ? (hits.length > 1 ? "Did you mean one of these?" : "Did you mean this?") : `${v.teller} hasn't answered this yet.`}</h2>
+      {hits.length > 0 && <ul className="answers">{hits.map((a) => <li key={a.id}><button disabled={busy} onClick={() => yes(a)}><Still src={src(a.id)} /><span>{a.question}</span><b className="btn yellow">Yes, play it</b></button></li>)}</ul>}
+      <div className="row"><button className={hits.length ? "btn line big" : "btn yellow big"} disabled={busy} onClick={send}>{hits.length ? `No. Ask ${v.teller}` : `Ask ${v.teller}`}</button></div><p>{v.teller} gets your words{id ? " and your film" : ""}, and can answer or leave it. An answer is for the whole family.</p></div>}
+    <div className="row"><button className="btn link" onClick={back}>Back</button></div></section></>;
+}
+
+/** The person, large. Nothing on this screen was made by AI, unless the label says so. */
+export function WatchAnswer({ v, act, src, a, setPlace, back, error, url, onView, film }: P & { a: AnswerView }) {
+  const mine = a.backs[0]; useReads(mine?.id, mine?.reading, url, onView);
+  return <><section className="watch"><h1 tabIndex={-1}>{a.question}</h1><div className="one"><SignedClip src={src(a.id)} poster={src(a.id) + "?poster"} label={`${v.teller} signs: ${a.english}`} autoPlay /><p className="english">“{a.english}”</p><Made made={a.made} />{!a.made && <p className="small">{v.teller}&apos;s own film, and own words.</p>}</div>{error}
+      <div className="row">{film && a.seconds <= 15 && <button className="btn yellow" onClick={() => setPlace({ at: "lesson", id: a.id })}>Sign it back</button>}<button className="btn line" onClick={back}>Ask something else</button></div></section>
+    {a.backs.length > 0 && <section><h2>You signed it back</h2><ul className="answers">{a.backs.map((t) => <li key={t.id}><SignedClip src={src(t.id)} poster={src(t.id) + "?poster"} label="You sign it back" /><p className="verdict">{t.verdict === "understood" ? `${v.teller}: “I understood you.”` : t.verdict === "not-yet" ? `${v.teller}: “Not yet.”` : t.sent ? `${v.teller} has it.` : "Not sent."}</p>
+      <Reads r={t.reading} />{t.canRead && !t.reading && <details><summary>See what IRIS reads</summary><LetRead id={t.id} label="Read my film" act={act} /></details>}<Sure label="Delete" sure="Delete this film?" onYes={() => act({ action: "delete-back", id: t.id })} /></li>)}</ul></section>}</>;
+}
+
+/** Learn it from the person who said it: their film, beside your mirror. */
+export function Lesson({ v, src, a, setPlace }: P & { a: AnswerView }) {
+  const [flip, setFlip] = useState(false), [mirror, setMirror] = useState(true), me = useRef<HTMLVideoElement>(null);
+  useEffect(() => { let gone = false, st: MediaStream | undefined; openCamera().then((x) => { st = x; if (gone) return x.getTracks().forEach((t) => t.stop()); if (me.current) me.current.srcObject = x; }).catch(() => setMirror(false)); return () => { gone = true; st?.getTracks().forEach((t) => t.stop()); }; }, []);
+  return <section className="learn"><h1 tabIndex={-1}>“{a.english}”</h1><div className="lesson" data-mirror={mirror}><SignedClip src={src(a.id)} label={`${v.teller} signs: ${a.english}`} autoPlay loop flip={flip} />{mirror && <div className="mirror"><video ref={me} autoPlay muted playsInline aria-label="You, like in a mirror" /></div>}</div>
+    <p className="small">Use your own main hand. <button className="btn link" aria-pressed={flip} onClick={() => setFlip(!flip)}>{flip ? "Turn it back" : "Turn the picture around"}</button></p>
+    <div className="row"><button className="btn yellow big" onClick={() => setPlace({ at: "film", to: { kind: "back", answer: a.id } })}>I&apos;m ready to film</button><button className="btn link" onClick={() => setPlace({ at: "answer", id: a.id })}>Back</button></div></section>;
+}
