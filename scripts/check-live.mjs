@@ -21,6 +21,8 @@ await step("library", async () => {
   if (lib.samplesOnly) say("look", "no signer has an approved answer yet"); if (!lib.journey?.answeredAt) say("look", "no travelled question yet");
   const clips = [...new Map([...lib.asks, lib.howto, lib.journey?.verdict, ...lib.questions.flatMap((q) => [q.clip, ...q.answers])].filter(Boolean).map((c) => [c.id, c])).values()], broken = [];
   await Promise.all(clips.map(async (c) => { for (const [q, want] of [["", "video/"], ["?poster", "image/"]]) { const m = await timed(`/api/media/${encodeURIComponent(c.id)}${q}`, { bytes: true, redirect: "follow" }).catch(() => null); if (!m || m.status !== 200 || !m.type.startsWith(want) || m.body.length < 500) broken.push(c.id + q); } }));
+  // IRIS can only read a stored clip live if its host lets other sites use the picture.
+  for (const c of clips.slice(0, 3)) { const r = await fetch(at(`/api/media/${encodeURIComponent(c.id)}`), { headers: { Range: "bytes=0-1", Origin: new URL(address).origin } }); await r.body?.cancel(); if (new URL(r.url).origin !== new URL(address).origin && !r.headers.get("access-control-allow-origin")) { say("FAIL", "live reading of stored clips", "the storage host sends no access-control-allow-origin"); break; } }
   say(broken.length ? "FAIL" : "ok", `all ${clips.length} clips and pictures load`, broken.join(", "));
 });
 for (const [q, want] of [["Where should I sit?", "found"], ["The interpreter never came, what now?", "found"], ["Can I bring my dog to work?", "none"]]) await step(q, async () => {

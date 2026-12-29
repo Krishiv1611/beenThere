@@ -14,7 +14,8 @@
  *   npm run library -- ask-clip ana film.mp4 A                                 the same, signed by a real person
  *   npm run library -- generated-set                                           every computer-generated clip the app can use, then run "read"
  *   npm run library -- read                                      save IRIS's reading of every clip that allows it
- *   npm run library -- remove ask-1a2b3c4d                       takes one clip out of the app (names are in "status")
+ *   npm run library -- remove ask-1a2b3c4d                       deletes one clip and its files (names are in "status")
+ *   npm run library -- forget ana                                deletes a person: their clips, files, words and link. Cannot be undone
  *   npm run library -- hide|show ana      npm run library -- status      npm run library -- waiting
  *   npm run library -- answered <waiting-id> <question-id>        show an answer on a waiting question's private link
  */
@@ -24,7 +25,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import path from "node:path";
 import list from "../content/questions.json";
 import { approvalHash, isApproved, sha256 } from "../src/lib/approval.ts";
-import { clipBytes, mediaPath } from "../src/lib/clips.ts";
+import { clipBytes, isUrl, mediaPath } from "../src/lib/clips.ts";
 import { clipMayBeRead, switches } from "../src/lib/gate.ts";
 import { getGeneration, getReading, startGeneration, startReading, type Job } from "../src/lib/signspeak.ts";
 import { DATA, getHidden, getLibrary, getReviews, saveLibrary, store, type Waiting } from "../src/lib/store.ts";
@@ -34,7 +35,7 @@ if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const [cmd, ...a] = process.argv.slice(2);
 const site = process.env.SITE_URL || "http://localhost:3210";
 const need = (v: string | undefined, what: string) => { if (!v) throw new Error(`Missing: ${what}`); return v; };
-const lib: Library = structuredClone(await getLibrary());
+const before = await getLibrary(), lib: Library = structuredClone(before);
 for (const q of list) if (!lib.questions.some((x) => x.id === q.id)) lib.questions.push({ id: q.id, text: q.text, source: "list" });
 
 const put = async (file: string, type: string) => {
@@ -60,6 +61,22 @@ const answer = (questionId: string, clipId: string) => {
   if (!lib.questions.some((q) => q.id === questionId)) throw new Error(`Unknown question: ${questionId}`);
   lib.answers = [...lib.answers.filter((x) => x.clipId !== clipId), { id: clipId, questionId, clipId }];
 };
+const drop = (id: string) => {
+  lib.clips = lib.clips.filter((c) => c.id !== id); lib.answers = lib.answers.filter((x) => x.clipId !== id);
+  lib.questions = lib.questions.filter((q) => !(q.source === "real" && q.clipId === id)); for (const q of lib.questions) if (q.clipId === id) delete q.clipId;
+  if (lib.journey?.verdictClipId === id) { delete lib.journey.verdictClipId; delete lib.journey.helped; delete lib.journey.helpedAt; }
+  if (lib.journey && !lib.questions.some((q) => q.id === lib.journey!.questionId)) lib.journey = null;
+};
+/** Files nobody uses any more are deleted, here and online. An address someone copied stops working too. */
+async function deleteUnused() {
+  const files = (l: Library) => l.clips.flatMap((c) => [c.src, c.poster]), used = new Set(files(lib)), old = [...new Set(files(before))].filter((f) => !used.has(f));
+  const gone = before.clips.filter((c) => !lib.clips.some((x) => x.id === c.id));
+  for (const f of [...old.filter((f) => !isUrl(f)), ...gone.flatMap((c) => [c.id + ".mp4", c.id + ".jpg"])]) rmSync(mediaPath(f), { force: true });
+  const online = old.filter(isUrl); if (online.length) { const { del } = await import("@vercel/blob"); await del(online); }
+  for (const c of gone) await store().hdel("reviews", c.id);
+  if (cmd === "forget") await store().hdel("hidden", a[0]);
+  if (gone.length) console.log(`deleted ${gone.length} clips and their files`);
+}
 const ab = (v?: string): Consent => { if (v !== "A" && v !== "B") throw new Error("Say A (may go to Sign-Speak) or B (never)"); return v; };
 const wait = async <T extends Job>(j: T, get: (id: string) => Promise<T>) => { for (let i = 0; i < 90 && (j.status === "queued" || j.status === "in_progress"); i++) { await new Promise((r) => setTimeout(r, 2000)); j = await get(j.id); } if (j.status !== "completed") throw new Error(`job ${j.status} ${j.error?.code ?? ""}`); return j; };
 const autoApprove = (c: Clip, english: string) => store().hset("reviews", c.id, { english, hash: approvalHash(c, english), at: new Date().toISOString() });
@@ -152,8 +169,12 @@ switch (cmd) {
   }
   case "remove": {
     const id = need(a[0], "clip id"); if (!lib.clips.some((c) => c.id === id)) throw new Error(`Unknown clip: ${id}`);
-    lib.clips = lib.clips.filter((c) => c.id !== id); lib.answers = lib.answers.filter((x) => x.clipId !== id); lib.questions = lib.questions.filter((q) => !(q.source === "real" && q.clipId === id)); for (const q of lib.questions) if (q.clipId === id) delete q.clipId;
-    break;
+    drop(id); break;
+  }
+  case "forget": {
+    const id = need(a[0], "person id"); if (!lib.people.some((p) => p.id === id)) throw new Error(`Unknown person: ${id}`);
+    for (const c of lib.clips.filter((c) => c.personId === id)) drop(c.id);
+    lib.people = lib.people.filter((p) => p.id !== id); break;
   }
   case "hide": await store().hset("hidden", need(a[0], "person id"), new Date().toISOString()); break;
   case "show": await store().hdel("hidden", need(a[0], "person id")); break;
@@ -167,7 +188,7 @@ switch (cmd) {
     console.log(`questions with answers: ${new Set(lib.answers.map((x) => x.questionId)).size} of ${lib.questions.length}`);
     break;
   }
-  default: console.log("Commands: samples, person, import, answer, question, sign-list, howto, journey, generated, ask, ask-clip, generated-set, read, remove, hide, show, waiting, answered, status"); process.exit(1);
+  default: console.log("Commands: samples, person, import, answer, question, sign-list, howto, journey, generated, ask, ask-clip, generated-set, read, remove, forget, hide, show, waiting, answered, status"); process.exit(1);
 }
-if (!["status", "waiting", "hide", "show"].includes(cmd)) await saveLibrary(lib);
+if (!["status", "waiting", "hide", "show"].includes(cmd)) { await saveLibrary(lib); await deleteUnused(); }
 console.log("done");
