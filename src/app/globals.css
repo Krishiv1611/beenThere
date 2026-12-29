@@ -93,7 +93,7 @@ main > section, main > .notice, main > form { padding: 2.5rem max(1.25rem, calc(
 .says { min-height: 3em; }
 /* While IRIS reads, the signing gets the whole screen. */
 .recorded[data-busy="true"] ul { grid-template-columns: minmax(0, 1fr); justify-items: center; margin: 1rem 0; } .recorded[data-busy="true"] li { display: none; }
-.recorded[data-busy="true"] li[data-on="true"] { display: grid; width: min(100%, 86vh); justify-items: center; text-align: center; } .recorded[data-busy="true"] h1 { font-size: 1.6rem; text-align: center; }
+.recorded[data-busy="true"] li[data-on="true"] { display: grid; width: min(100%, max(18rem, (100vh - 22rem) * 1.77)); justify-items: center; text-align: center; } .recorded[data-busy="true"] { padding-top: 1rem; } .recorded[data-busy="true"] h1 { font-size: 1.6rem; text-align: center; }
 .recorded li[data-on="true"] video { outline: 6px solid var(--yellow); } .recorded li[data-on="true"] .says { font-size: 1.4rem; } .recorded li[data-on="true"] .btn { display: none; }
 .heard { font-size: 1.15rem; margin-top: 0.8rem; } .heard .btn { min-height: 0; padding-block: 0.2rem; }
 .choose ul { display: grid; gap: 1.5rem; grid-template-columns: repeat(3, 1fr); margin: 1.8rem 0; }
