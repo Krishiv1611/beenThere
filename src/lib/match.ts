@@ -16,19 +16,21 @@ export const tokens = (s: string) => [...new Set(s.toLowerCase().replace(/['’]
 export function matchWords(texts: string[], cands: Candidate[]): MatchResult {
   const docs = cands.map((c) => ({ id: c.id, main: new Set(tokens(c.text)), extra: new Set(tokens(c.words ?? "")) }));
   const idf = (w: string) => Math.log(1 + docs.length / (docs.filter((d) => d.main.has(w) || d.extra.has(w)).length || docs.length * 3));
-  const best = new Map<string, number>();
-  for (const t of texts) {
-    const ws = tokens(t);
+  const best = new Map<string, number>(), order = new Map<string, number>();
+  for (const [n, t] of texts.entries()) {
+    // The final reading comes first. A quick one is often half a sentence, so it can add a suggestion but not lead.
+    const ws = tokens(t), trust = n === 0 ? 1 : 0.4;
     // Words nobody uses still count against a match, so "Do you like to cook?" finds nothing.
     const total = ws.reduce((a, w) => a + (docs.some((d) => d.main.has(w) || d.extra.has(w)) ? idf(w) : 1.2), 0) || 1;
     for (const d of docs) {
       const s = ws.reduce((a, w) => a + (d.main.has(w) ? idf(w) : d.extra.has(w) ? idf(w) * 0.8 : 0), 0) / total;
       // Between equals, the question whose own words are mostly there wins: "Where should I sit in class?" is about sitting.
       const whole = s && [...d.main].filter((w) => ws.includes(w)).length / (d.main.size || 1);
-      best.set(d.id, Math.max(best.get(d.id) ?? 0, s + whole * 0.1));
+      const score = s + whole * 0.1;
+      best.set(d.id, Math.max(best.get(d.id) ?? 0, score)); order.set(d.id, Math.max(order.get(d.id) ?? 0, score * trust));
     }
   }
-  const suggestions = [...best].filter(([, s]) => s >= 0.29).sort((a, b) => b[1] - a[1]).slice(0, 3)
+  const suggestions = [...best].filter(([, s]) => s >= 0.29).sort((a, b) => order.get(b[0])! - order.get(a[0])!).slice(0, 3)
     .map(([questionId, s]): Suggestion => ({ questionId, fit: s >= 0.5 ? "direct" : "related" }));
   return { status: suggestions.length ? "found" : "none", suggestions, by: "words" };
 }

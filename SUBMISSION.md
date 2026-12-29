@@ -67,6 +67,9 @@ To see IRIS work without signing: open the app, press "Ask with a recorded quest
 Write this yourselves from real use. Some true starting points from building it:
 
 - **Worked well:** two readings in one live session, quick and final. A one-use secret, so the key never reaches the browser.
+- **To improve, the big one:** sending live video 1280 pixels wide made IRIS read 0 of our 6 test clips right. At 640 it read 5 of 6. The docs mention 640x480 only as a way to be faster. Please say it also protects accuracy at the start of a call.
+- **To improve:** quick readings sometimes say "Captioned by aslcaptions.com" when nobody signed that. We filter it out.
+- **To improve:** a call took 5 to 7 seconds to be ready for us, from India. A way to open it early would help.
 - **To improve:** WebM files recorded by a browser have no length in them, and the file endpoint refuses them, so we repair them first.
 - **To improve:** the live session treats the first section as audio, so we had to offer a silent one. A line in the docs would help.
 - **To improve:** clause 3.4 asks for written approval of every screen. A short standard consent screen for hackathons would save everyone time.

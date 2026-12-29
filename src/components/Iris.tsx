@@ -11,7 +11,7 @@ async function readStored(clip: PublicClip, v: HTMLVideoElement, say: (step: str
   say("Connecting to IRIS…");
   try {
     if (v.readyState < 2) await new Promise((r, no) => { v.addEventListener("loadeddata", r, { once: true }); v.addEventListener("error", no, { once: true }); v.load(); });
-    const r = await readClipLive(clip.id, v, (t) => say("IRIS is reading…", t));
+    const r = await readClipLive(clip.id, v, (t) => say("IRIS is reading…", t), alive);
     if (!r.final && !r.quick) throw new Error("empty");
     return { ...r, way: "live" };
   } catch (e) {

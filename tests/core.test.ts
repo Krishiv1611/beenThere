@@ -4,6 +4,7 @@ import help from "../content/help.json";
 import list from "../content/questions.json";
 import { approvalHash, canShow, isApproved, toPublic } from "@/lib/approval.ts";
 import { assertMayCall, cameraOn, clipMayBeRead, CONSENT_VERSION, switches } from "@/lib/gate.ts";
+import { INVENTED } from "@/lib/live.ts";
 import { checkResults, match, matchWords, type Candidate } from "@/lib/match.ts";
 import type { Clip, Library, Person, Review } from "@/lib/types.ts";
 
@@ -68,6 +69,9 @@ describe("gate", () => {
 });
 
 const cands: Candidate[] = list.map((q) => ({ id: q.id, text: q.text, words: q.words, answers: ["I wrote to the office two weeks early."] }));
+describe("live reading", () => {
+  it("ignores lines IRIS makes up before it has seen enough", () => { for (const t of ["Captioned by aslcaptions.com", "Thank you for watching this video."]) expect(INVENTED.test(t)).toBe(true); for (const t of ["Who do I email to get captions?", "How do I ask for an interpreter or captions?", "Thank you for helping me."]) expect(INVENTED.test(t)).toBe(false); });
+});
 describe("submission form", () => {
   it("keeps every long answer within the form's 1,000 characters", () => { const a = [...readFileSync("SUBMISSION.md", "utf8").replace(/\r/g, "").matchAll(/<!-- answer -->\n([\s\S]*?)\n<!-- end -->/g)].map((m) => m[1].length); expect(a).toHaveLength(4); for (const n of a) expect(n).toBeLessThanOrEqual(1000); });
 });
@@ -92,6 +96,7 @@ describe("matching", () => {
   it("uses both readings, so one bad reading can still be saved", () => {
     expect(matchWords(["Where is the zoo?", "Where should I sit in class?"], cands).suggestions.map((s) => s.questionId)).toContain("where-to-sit");
   });
+  it("trusts the final reading over a half-finished one", () => { expect(matchWords(["My interpreter didn't come to class. What do I do?", "I am an interpreter."], cands).suggestions[0].questionId).toBe("no-show"); });
   it("puts the question that is mostly there first", () => { expect(matchWords(["Where should I sit in class?"], cands).suggestions[0].questionId).toBe("where-to-sit"); });
   it("finds nothing for things nobody covered", () => { for (const t of ["Do you like to cook?", "What is your favorite movie?", "Did you serve in the army?"]) expect(matchWords([t], cands).status).toBe("none"); });
 });

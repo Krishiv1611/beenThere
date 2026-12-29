@@ -3,7 +3,7 @@ import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
 import type { AiCall } from "./match.ts";
 
 const SYSTEM = `You help a Deaf person find signed answers about their first week at a college or job where nobody signs.
-You get one or two machine readings of the SAME signed question. Sign language recognition makes mistakes, so a reading may be partly wrong. Work out what was probably asked.
+You get one or two machine readings of the SAME signed question. The first is the final one. The second, if there is one, was made while the person was still signing and may be half a sentence. Sign language recognition makes mistakes, so a reading may be partly wrong. Work out what was probably asked.
 Compare it with the numbered library. Return at most 3 library questions.
 - "direct": the library question or one of its answers really answers what was asked.
 - "related": it does not answer it, but a person asking this would want to see it.
