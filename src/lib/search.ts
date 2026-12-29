@@ -12,8 +12,8 @@ const plain = (s: string) => s.toLowerCase().replace(/['’]/g, "").replace(/[^\
 /** The same question again, whatever the capitals and the full stop. */
 export const sameQuestion = (a: string, b: string) => plain(a) === plain(b) && !!plain(a);
 
-/** At most three of her answers, the best first. Empty means "not answered yet", and that is a good answer: a wrong film would put words in her mouth. */
-export function find(text: string, docs: Doc[]): string[] {
+/** Every one of her answers with a score, the best first. */
+function rank(text: string, docs: Doc[]) {
   const asked = words(text), all = docs.map((d) => ({ d, ask: [d.question, ...d.also].map((q) => new Set(words(q))), said: new Set(words(d.english)) }));
   const same = docs.filter((d) => [d.question, ...d.also].some((q) => sameQuestion(q, text))).map((d) => d.id);
   const rare = (w: string) => { const n = all.filter((x) => x.said.has(w) || x.ask.some((q) => q.has(w))).length; return n ? Math.log(1 + all.length / n) : 2; };
@@ -22,7 +22,25 @@ export function find(text: string, docs: Doc[]): string[] {
   const scored = all.map(({ d, ask, said }) => {
     const one = (q: Set<string>) => asked.reduce((n, w) => n + (q.has(w) ? rare(w) : said.has(w) ? rare(w) * 0.5 : 0), 0) / (total || 1) + 0.15 * ([...q].filter((w) => asked.includes(w)).length / (q.size || 1));
     return { id: d.id, score: Math.max(0, ...ask.map(one)) };
-  }).filter((x) => x.score >= 0.4).sort((a, b) => b.score - a.score);
+  }).sort((a, b) => b.score - a.score);
+  // A film answers a question only if it covers every word that carries meaning, and shares enough of the question that she answered.
+  const strict = new Set(all.filter(({ ask, said }) => ask.some((q) => { const hit = asked.filter((w) => q.has(w)).length; return hit > 0 && hit >= asked.length / 2 && hit >= q.size / 2 && asked.every((w) => q.has(w) || said.has(w)); })).map((x) => x.d.id));
+  return { same, scored, strict };
+}
+
+/** answered: she has told this, so ask "Did you mean this?". close and never: she never told it. close also has at most two films that touch it, shown as nothing more than that. */
+export type Found = { kind: "answered" | "close" | "never"; ids: string[] };
+/** What the family sees. A wrong film would put words in her mouth, so "answered" is strict, and the rest goes to her. */
+export function match(text: string, docs: Doc[]): Found {
+  const { same, scored, strict } = rank(text, docs), sure = [...new Set([...same, ...scored.filter((x) => strict.has(x.id)).map((x) => x.id)])].slice(0, 3);
+  if (sure.length) return { kind: "answered", ids: sure };
+  const near = scored.filter((x) => x.score >= 0.3).slice(0, 2).map((x) => x.id);
+  return { kind: near.length ? "close" : "never", ids: near };
+}
+
+/** The looser list that the saved run on the judges' page was measured with. */
+export function find(text: string, docs: Doc[]): string[] {
+  const { same, scored: every } = rank(text, docs), scored = every.filter((x) => x.score >= 0.4);
   const best = scored[0]?.score ?? 0;
   return [...new Set([...same, ...scored.filter((x) => x.score >= best * 0.6).map((x) => x.id)])].slice(0, 3);
 }

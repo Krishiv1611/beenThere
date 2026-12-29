@@ -1,11 +1,12 @@
-import { deleteFamily, drop, dropAnswer, dropAsk, dropBack, dropPerson, familyView, FAMILY_AGREEMENT, invitePerson, join, learn, loadFamily, MAX, mayRead, openFamily, ownFilm, put, reinvite, search } from "@/lib/family.ts";
+import { deleteFamily, drop, dropAnswer, dropAsk, dropBack, dropPerson, familyView, FAMILY_AGREEMENT, invitePerson, join, learn, loadFamily, MAX, mayRead, openFamily, ownFilm, put, reinvite, savedReading, search } from "@/lib/family.ts";
 import { sampleFilms } from "@/lib/family-sample.ts";
 import { inDanger } from "@/lib/danger.ts";
 import { fileBytes, newId } from "@/lib/files.ts";
 import { GateError, READ_CONSENT } from "@/lib/gate.ts";
 import { handle, json, limit, sameSite } from "@/lib/server.ts";
 import { startReading } from "@/lib/signspeak.ts";
-import type { Answer, Ask, Reading, Verdict, Words } from "@/lib/types.ts";
+import { sameQuestion } from "@/lib/search.ts";
+import type { Answer, Ask, Reading, SampleFilm, Verdict, Words } from "@/lib/types.ts";
 
 type Ctx = { params: Promise<{ token: string }> };
 export const dynamic = "force-dynamic";
@@ -31,24 +32,27 @@ export const POST = (req: Request, { params }: Ctx) => handle(async () => {
   if (b.action === "read") {
     const film = ownFilm(w, id); if (!film) return no(404, "That is not your film.");
     if (!mayRead(f, film)) throw new GateError("IRIS is off until Sign-Speak approves this app."); if (b.consent !== READ_CONSENT) throw new GateError("Please agree before this film goes to Sign-Speak.");
-    const r = f.readings[id]; if (r && !r.failed) return done();
-    await limit(req, "read", !!f.meta.sample); const job = await startReading(await fileBytes(film.src), "video/mp4", r ? `${id}-${r.jobId.slice(-6)}` : id);
-    await put(f, `reading:${id}`, { jobId: job.id, at: now } satisfies Reading); return done();
+    const r = f.readings[id]; if (r && !r.failed && r.jobId) return done();
+    await limit(req, "read", !!f.meta.sample); const job = await startReading(await fileBytes(film.src), "video/mp4", r?.jobId ? `${id}-${r.jobId.slice(-6)}` : id);
+    await put(f, `reading:${id}`, { jobId: job.id, at: now, ...(r?.saved ? { saved: r.saved } : {}) } satisfies Reading); return done();
   }
   /** A judge picks a ready film instead of filming. Only in the sample family. */
-  const readyFilm = async (kind: "ask" | "later") => (f.meta.sample ? (await sampleFilms()).find((s) => s.id === id && s.kind === kind) : undefined);
+  const readyFilm = async (kind: "ask" | "later") => (f.meta.sample ? (await sampleFilms()).find((s) => s.id === id && s.kind === kind) : undefined), keepSaved = async (to: string, s: SampleFilm) => { const r = savedReading(s); if (r) await put(f, `reading:${to}`, r); };
   return person.role === "teller" ? hers() : theirs();
 
   async function theirs(): Promise<Response> {
     const { asks, tries, words } = f, mine = has(asks) && asks[id].by === w!.id ? asks[id] : undefined, full = Object.values(asks).filter((q) => q.by === w!.id).length >= MAX.asks;
     switch (b.action) {
-      case "ready": { const s = await readyFilm("ask"); if (!s) return no(404, "That film is not here."); if (full) return no(409, "That is a lot of questions. Delete one first."); const q = newId(); await put(f, `ask:${q}`, { by: w!.id, text: "", at: now, film: s.film } satisfies Ask); return done({ made: q }); }
+      case "ready": { const s = await readyFilm("ask"); if (!s) return no(404, "That film is not here."); if (full) return no(409, "That is a lot of questions. Delete one first."); const q = newId(); await put(f, `ask:${q}`, { by: w!.id, text: "", at: now, film: s.film } satisfies Ask); await keepSaved(q, s); return done({ made: q }); }
       // Suggests, and never plays. The person who asked decides if it is the right one.
       case "find": return text ? json({ found: search(f, text), danger: inDanger(text) }) : no(400, "Please write your question first.");
       case "meant": if (!has(words)) return no(404, "That answer is not here any more."); if (!inDanger(text)) await learn(f, id, text); return done();
       case "ask": {
         if (!text) return no(400, "Please write your question first."); if (id && !mine) return no(404, "That is not your question."); if (!id && full) return no(409, "That is a lot of questions. Delete one first.");
-        if (mine?.sent) return done(); await put(f, `ask:${id || newId()}`, { ...(mine ?? { by: w!.id, at: now }), text, sent: now } satisfies Ask); return done();
+        if (mine?.sent) return done();
+        // She has this very question already, so she does not get it twice.
+        if (Object.values(asks).some((q) => q.by === w!.id && q.sent && !q.left && !q.answer && sameQuestion(q.text, text))) { if (mine) await dropAsk(f, id); return done(); }
+        await put(f, `ask:${id || newId()}`, { ...(mine ?? { by: w!.id, at: now }), text, sent: now } satisfies Ask); return done();
       }
       // The live line answers the browser, not our server. These are the words about their own question, and they can change them anyway.
       case "heard": if (!mine || !text) return no(404, "That is not your question."); await put(f, `reading:${id}`, { jobId: "live", text, model: "iris.5.glance, live", at: now } satisfies Reading); return done();
@@ -65,7 +69,7 @@ export const POST = (req: Request, { params }: Ctx) => handle(async () => {
     switch (b.action) {
       case "ready": {
         const s = await readyFilm("later"), ask = String(b.value ?? ""), q = Object.hasOwn(asks, ask) ? asks[ask] : undefined; if (!s) return no(404, "That film is not here.");
-        const a = newId(); await put(f, `answer:${a}`, { film: s.film, question: q?.text || s.question, ...(q ? { ask, askedBy: people[q.by]?.name } : {}) } satisfies Answer); return done({ made: a });
+        const a = newId(); await put(f, `answer:${a}`, { film: s.film, question: q?.text || s.question, ...(q ? { ask, askedBy: people[q.by]?.name } : {}) } satisfies Answer); await keepSaved(a, s); return done({ made: a });
       }
       case "words": {
         if (!has(answers)) return no(404, "That is not your film."); const question = line(b.value, 200); if (!text || !question) return no(400, "Please write the question and the English first."); if (f.words[id] && text === f.words[id].english && question === answers[id].question) return done();

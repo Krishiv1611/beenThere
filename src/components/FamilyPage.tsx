@@ -32,7 +32,7 @@ export function FamilyPage({ token, agreement }: { token: string; agreement: str
   const say = (to: FilmFor) => (to.kind === "ask" ? `Sign your question to ${v.teller}` : to.kind === "answer" ? to.question || "Sign your answer" : `Sign it to ${v.teller}`);
   const cancel = (to: FilmFor) => (to.kind === "back" ? setPlace({ at: "lesson", id: to.answer }) : back());
   return <main id="main" ref={main}>
-    {pair && place.at === "page" && <section className="switch" aria-label="Sample family"><p><b>Sample family.</b> We wrote the words, and computer-generated signers sign them. In a real family, every film is the person themselves.</p><div className="row"><a className="btn line" aria-current={!teller ? "page" : undefined} href={`/f/${pair.family}`}>You are Sam</a><a className="btn line" aria-current={teller ? "page" : undefined} href={`/f/${pair.teller}`}>You are {v.teller}</a></div></section>}
+    {pair && place.at === "page" && <section className="switch" aria-label="Sample family"><p><b>Sample family: Emma, and Rosa, her Mom.</b> We wrote the words, and computer-generated signers sign them. In a real family, every film is the person themselves.</p><div className="row"><a data-step="be-family" className="btn line" aria-current={!teller ? "page" : undefined} href={`/f/${pair.family}`}>You are Emma</a><a data-step="be-teller" className="btn line" aria-current={teller ? "page" : undefined} href={`/f/${pair.teller}`}>You are Rosa ({v.teller})</a></div></section>}
     {place.at === "page" && (teller ? <TellSide {...common} /> : <AskSide {...common} />)}
     {place.at === "film" && <Film title={say(place.to)} max={place.to.kind === "answer" ? 40 : 15} onClose={() => cancel(place.to)} listen={place.to.kind === "ask" && v.canLive && agreed.get() ? (track, onText) => listen(track, livePass(url), onText) : undefined} onTake={(take) => setPlace(take.heard ? { at: "ask", take } : { at: "check", to: place.to, take })} />}
     {place.at === "check" && <Check to={place.to} take={place.take} v={v} url={url} act={act} onView={setV} again={() => setPlace({ at: "film", to: place.to })} cancel={() => cancel(place.to)} next={(id) => setPlace(place.to.kind === "ask" ? { at: "ask", id } : place.to.kind === "answer" ? { at: "words", id } : { at: "answer", id: place.to.answer })} />}
@@ -50,7 +50,7 @@ function Join({ v, act, error, agreement }: { v: Invite; act: Act; error: React.
   return <main id="main"><section className="panel"><h1 tabIndex={-1}>{v.answers ? `${v.name}, your family wants to ask you things.` : `${v.name}, ask ${v.teller} anything.`}</h1>
     <p>{v.answers ? "They sign or write a question. You answer in your own signing, whenever you like, or you leave it. Only you decide what they see." : `Sign or write a question. If ${v.teller} has answered it before, you see it at once. If not, ${v.teller} gets your question.`}</p>
     <label className="check"><input type="checkbox" checked={yes} onChange={(e) => setYes(e.target.checked)} /><span>{FAMILY_AGREE}</span></label>{error}
-    <div className="row"><button className="btn yellow" disabled={!yes || busy} onClick={open}>Open our page</button></div><p className="small">This link works once, for one person.</p></section></main>;
+    <div className="row"><button data-step="join" className="btn yellow" disabled={!yes || busy} onClick={open}>Open our page</button></div><p className="small">This link works once, for one person.</p></section></main>;
 }
 
 /** Watch your own film before anything leaves this browser. */
@@ -64,5 +64,5 @@ function Check({ to, take, v, url, act, onView, again, cancel, next }: { to: Fil
     onView(b.view); if (to.kind === "back" && !(await act({ action: "send-back", id: b.made }))) return setBusy(false); next(b.made);
   };
   return <section className="watch"><h1 tabIndex={-1}>Watch it first</h1><div className="one"><SignedClip src={take.url} label="Your film" autoPlay loop /><p>You. Nothing has been sent.</p></div><p className="note" role={msg && !busy ? "alert" : "status"}>{msg}</p>
-    <div className="row"><button className="btn yellow" disabled={busy} onClick={use}>{to.kind === "back" ? `Send it to ${v.teller}` : "Use this film"}</button><button className="btn line" disabled={busy} onClick={again}>Film it again</button><button className="btn link" onClick={() => { stop.current?.abort(); cancel(); }}>Cancel</button></div></section>;
+    <div className="row"><button data-step="use-film" className="btn yellow" disabled={busy} onClick={use}>{to.kind === "back" ? `Send it to ${v.teller}` : "Use this film"}</button><button data-step="film-again" className="btn line" disabled={busy} onClick={again}>Film it again</button><button className="btn link" onClick={() => { stop.current?.abort(); cancel(); }}>Cancel</button></div></section>;
 }

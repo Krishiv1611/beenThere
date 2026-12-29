@@ -9,5 +9,5 @@ export function SampleDoor({ judge }: { judge: string }) {
     if (!r?.ok) { setBusy(false); return setMsg(b?.error ?? "That did not work. Please try again."); }
     try { sessionStorage.setItem("sample", JSON.stringify(b)); } catch { /* The switch between the two people is missing then. */ } location.assign(`/f/${b.family}`);
   };
-  return <><button className="btn yellow big" disabled={busy} onClick={open}>Ask a sample family</button>{msg && <p role="alert">{msg}</p>}</>;
+  return <><button data-step="open-sample" className="btn yellow big" disabled={busy} onClick={open}>Ask a sample family</button>{msg && <p role="alert">{msg}</p>}</>;
 }

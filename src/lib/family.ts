@@ -2,9 +2,9 @@ import { randomBytes } from "node:crypto";
 import { mayReadPeople, mayReadSamples, outputShown, switches } from "./gate.ts";
 import { CHILD, sampleFilms, SCRIPT, TELLER } from "./family-sample.ts";
 import { dropFilms, newId, sha256 } from "./files.ts";
-import { find, sameQuestion, type Doc } from "./search.ts";
+import { match, sameQuestion, type Doc } from "./search.ts";
 import { store } from "./store.ts";
-import type { Answer, AnswerView, Ask, AskView, BackView, Clip, Family, FamilyMeta, FamilyRole, FamilyView, Film, Person, Reading, ReadView, SignBack, Verdict, Words } from "./types.ts";
+import type { Answer, AnswerView, Ask, AskView, BackView, Clip, Family, FamilyMeta, FamilyRole, FamilyView, Film, Person, Reading, ReadView, SampleFilm, SignBack, Verdict, Words } from "./types.ts";
 
 /** What everybody on a family's page agrees to. Change this when its words change, and everybody is asked again. */
 export const FAMILY_AGREEMENT = "family-2026-12-30";
@@ -101,16 +101,18 @@ export const mayRead = (f: Family, film?: Clip, s = switches()) => !!film && (fi
 export const ownFilm = (w: Who, id: string): Clip | undefined => w.person.role === "teller" ? w.f.answers[id]?.film : w.f.asks[id]?.by === w.id ? w.f.asks[id].film : w.f.tries[id]?.by === w.id ? w.f.tries[id].film : undefined;
 
 const shownIds = (f: Family) => Object.keys(f.answers).filter((id) => f.words[id]);
-const docs = (f: Family): Doc[] => shownIds(f).map((id) => ({ id, question: f.answers[id].question, also: Object.entries(f.also).filter(([k]) => k.startsWith(id + ":")).map(([, t]) => t), english: f.words[id].english }));
-/** Only answers she has shown can be found. */
-export const search = (f: Family, text: string) => find(text, docs(f));
+const docs = (f: Family): Doc[] => shownIds(f).map((id) => ({ id, question: f.answers[id].question, also: Object.entries(f.also).filter(([k]) => k.startsWith(id + ":")).map(([, t]) => t), english: f.words[id].english })).sort((a, b) => f.words[b.id].sentAt.localeCompare(f.words[a.id].sentAt));
+/** Only answers she has shown can be found. The newest comes first when two fit equally well. */
+export const search = (f: Family, text: string) => match(text, docs(f));
 /** "Yes, that's what I meant": next time these words find her answer too. */
 export async function learn(f: Family, id: string, text: string) {
   const d = docs(f).find((x) => x.id === id); if (!d || !text || Object.keys(f.also).length >= MAX.also || [d.question, ...d.also].some((q) => sameQuestion(q, text))) return;
   await put(f, `also:${id}:${newId()}`, text);
 }
 
-const read = (f: Family, id: string, film?: Clip): ReadView | undefined => { const r = f.readings[id]; return r && outputShown(switches(), !!film?.made && !!f.meta.sample) ? { at: r.at, text: r.text, model: r.model, state: r.failed ? "failed" : r.text === undefined ? "working" : "done" } : undefined; };
+/** What IRIS read when a sample film was made. It is there at once, and also when IRIS is not. */
+export const savedReading = (s: SampleFilm): Reading | undefined => (s.film.made && s.reading?.text ? { jobId: "", at: s.reading.at, model: s.reading.model, saved: { text: s.reading.text, at: s.reading.at } } : undefined);
+const read = (f: Family, id: string, film?: Clip): ReadView | undefined => { const r = f.readings[id]; return r && outputShown(switches(), !!film?.made && !!f.meta.sample) ? { at: r.at, text: r.text, model: r.model, state: r.failed ? "failed" : r.text !== undefined ? "done" : r.jobId ? "working" : "saved", ...(film?.made && f.meta.sample && r.saved ? { saved: r.saved } : {}) } : undefined; };
 const byTime = (a: { at: string }, b: { at: string }) => b.at.localeCompare(a.at);
 /** What this person may see. The family sees only what she has shown. She sees only what was sent to her, and IRIS's words about a try only after deciding. */
 export async function familyView(w: Who): Promise<FamilyView> {
