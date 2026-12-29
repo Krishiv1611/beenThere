@@ -43,7 +43,7 @@ npm run dev                    # http://localhost:3210
 
 Without a Sign-Speak key the app still runs, with reading switched off. Without `ANTHROPIC_API_KEY`, search uses a simple word match.
 
-People, clips and approvals live in `data/`, or in online storage. They are never in this repository. Signers film with [SIGNER-GUIDE.md](SIGNER-GUIDE.md), and one command loads the whole folder: `npm run library -- import ana folder A`. `scripts/library.ts` lists the rest.
+People, clips and approvals live in `data/`, or in online storage. They are never in this repository. Signers film with [SIGNER-GUIDE.md](SIGNER-GUIDE.md), and one command loads the whole folder: `npm run library -- import ana folder A`. `scripts/library.ts` lists the rest. If a signer asks, `npm run library -- forget ana` deletes their clips, files, words and link, here and online.
 
 ## Put it online
 
@@ -59,6 +59,7 @@ People, clips and approvals live in `data/`, or in online storage. They are neve
 npm test                       # approval, consent and matching rules
 npm run build && npm run test:browser    # real Chrome, a fake camera, a stand-in for Sign-Speak, and accessibility rules
 npx playwright install webkit firefox && npm run test:others    # the main paths in Safari's engine and Firefox
+npm run test:online    # the same app on online storage, with stand-ins for Redis and Blob (needs openssl)
 npm run test:frozen -- tune    # search practice questions
 npm run film                   # films the running app for the demo video, uncut, with captions
 ```

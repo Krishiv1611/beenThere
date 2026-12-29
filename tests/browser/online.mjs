@@ -16,9 +16,10 @@ const run = async (args, env = {}) => { try { return (await promisify(execFile)(
 const lib = async (...a) => { const o = await run(["node_modules/tsx/dist/cli.mjs", "scripts/library.ts", ...a]); if (!/done\s*$/.test(o)) throw new Error(`${a.join(" ")}: ${o}`); return o; };
 let app, b;
 try {
-  await run(["scripts/make-samples.mjs"]); await lib("samples"); await lib("generated-set"); await lib("read");
+  await run(["scripts/make-samples.mjs"]); await lib("samples"); await lib("generated-set"); await lib("read"); const first = store.files.size;
   const token = /review\/(\S+)/.exec(await lib("person", "test", "Test Person", "Test only", "2026-12-28"))[1]; await lib("answer", "test", "lunch", film);
-  check("clips are stored online", store.files.size > 40 && [...store.files.keys()].every((k) => /^\/clips\/[0-9a-f]{24}\.(mp4|jpg)$/.test(k)), `${store.files.size} files, names nobody can guess`);
+  check("clips are stored online", first === (16 + 3) * 2 && [...store.files.keys()].every((k) => /^\/clips\/[0-9a-f]{24}\.(mp4|jpg)$/.test(k)), `${first} files, names nobody can guess`);
+  check("the first real signer clears the empty seats", store.files.size === first - 6 + 2, `${store.files.size} files`);
   app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3319"], { env: { ...base, DATA_DIR: theirs } }); let log = ""; app.stderr.on("data", (d) => (log += d)); await new Promise((ok, no) => { app.stdout.on("data", (d) => /Ready/.test(d) && ok()); setTimeout(() => no(new Error("app did not start " + log)), 30_000); });
   b = await chromium.launch({ channel: "chrome" }); const c = await b.newContext({ ignoreHTTPSErrors: true }); await c.addInitScript(fakeLiveLine); const p = await c.newPage(), errors = []; p.setDefaultTimeout(15_000); p.on("pageerror", (e) => errors.push(e.message));
   const pub = async () => (await fetch(`${U}/api/library`)).text(), video = (sel) => p.waitForFunction((s) => { const v = document.querySelector(s); return v?.videoWidth > 0 && v.currentSrc && !v.error; }, sel).then(() => true, () => false);
