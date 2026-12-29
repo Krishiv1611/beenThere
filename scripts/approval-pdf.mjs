@@ -8,7 +8,7 @@ const steps = [
   ["07-agree", "2. Consent, before the camera opens", "The box starts empty. Nothing reaches Sign-Speak before it is ticked and “Open camera” is pressed. The server checks this too."],
   ["08-get-ready", "3. Get ready", "The visitor sees themself. The green picture is a test pattern, not a person."],
   ["09-signing", "4. Signing", "Up to 20 seconds. IRIS 5 reads live over WebRTC. If the live line is busy, the same recording goes to POST /sign/translations. We never save it."],
-  ["10-did-you-mean-signed", "5. “Did you mean this?”", "The closest questions, each signed by a consenting person. Visitors confirm by watching. What IRIS read is shown and can be corrected."],
+  ["10-did-you-mean-signed", "5. “Did you mean this?”", "The closest questions, each signed by a consenting person. Until people record them, a computer-generated signer shows the question, always labelled, as here. Visitors confirm by watching. What IRIS read is shown and can be corrected."],
   ["02-answer", "6. The answer", "Whole answers by Deaf people who have been there, with their name and approved English. No avatar answers anybody."],
   ["05-no-answer-nobody-on-duty", "7. No answer yet", "The app says so. It never claims to have sent a question when nobody is there to answer."],
   ["18-recorded-question", "8. Ask with a recorded question", "For people without a camera. Only computer-generated clips, labelled, or clips whose signer chose A. Until you approve, only computer-generated clips can be read. (Shown with test patterns.)"],
