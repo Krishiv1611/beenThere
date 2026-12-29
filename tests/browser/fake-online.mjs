@@ -7,7 +7,7 @@ import path from "node:path";
 const body = (q) => new Promise((ok) => { const parts = []; q.on("data", (d) => parts.push(d)); q.on("end", () => ok(Buffer.concat(parts))); });
 
 export async function fakeOnline(dir, redisPort, blobPort, apiPort) {
-  const keys = new Map(), files = new Map(), seen = { refused: 0, commands: new Set() };
+  const keys = new Map(), files = new Map(), seen = { refused: 0, commands: new Set() }, broken = { redis: false, deletes: false };
   const run = ([op, k, ...v]) => {
     seen.commands.add(op);
     if (op === "GET") return keys.get(k) ?? null;
@@ -21,6 +21,7 @@ export async function fakeOnline(dir, redisPort, blobPort, apiPort) {
   };
   const redis = http.createServer(async (q, r) => {
     const b = await body(q), send = (s, o) => { r.writeHead(s, { "Content-Type": "application/json" }); r.end(JSON.stringify(o)); };
+    if (broken.redis) return send(500, { error: "ERR down" });
     if (q.headers.authorization !== "Bearer redis-test") { seen.refused++; return send(401, { error: "WRONGPASS" }); }
     try { send(200, { result: run(JSON.parse(b)) }); } catch (e) { send(400, { error: e.message }); }
   });
@@ -33,10 +34,11 @@ export async function fakeOnline(dir, redisPort, blobPort, apiPort) {
   const api = http.createServer(async (q, r) => {
     const b = await body(q), u = new URL(q.url, "http://x"), send = (s, o) => { r.writeHead(s, { "Content-Type": "application/json" }); r.end(JSON.stringify(o)); };
     if (!/^Bearer vercel_blob_rw_/.test(q.headers.authorization ?? "")) { seen.refused++; return send(403, { error: { code: "forbidden" } }); }
+    if (u.pathname.endsWith("/delete") && broken.deletes) return send(500, { error: { code: "unknown_error" } });
     if (u.pathname.endsWith("/delete")) { for (const x of JSON.parse(b).urls) files.delete(new URL(x).pathname); return send(200, null); }
     const p = "/" + u.searchParams.get("pathname"), url = `https://localhost:${blobPort}${p}`; files.set(p, { bytes: b, type: q.headers["x-content-type"], access: q.headers["x-vercel-blob-access"] });
     send(200, { url, downloadUrl: url + "?download=1", pathname: p.slice(1), contentType: q.headers["x-content-type"], contentDisposition: "inline", etag: "x" });
   });
   await Promise.all([[redis, redisPort], [blob, blobPort], [api, apiPort]].map(([s, port]) => new Promise((ok) => s.listen(port, ok))));
-  return { keys, files, seen, env: { VERCEL: "1", UPSTASH_REDIS_REST_URL: `http://localhost:${redisPort}`, UPSTASH_REDIS_REST_TOKEN: "redis-test", BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_teststore_secret", VERCEL_BLOB_API_URL: `http://localhost:${apiPort}`, NODE_EXTRA_CA_CERTS: path.join(dir, "cert.pem") }, close: () => { for (const s of [redis, blob, api]) s.close(); } };
+  return { keys, files, seen, broken, env: { VERCEL: "1", VERCEL_BLOB_RETRIES: "0", UPSTASH_REDIS_REST_URL: `http://localhost:${redisPort}`, UPSTASH_REDIS_REST_TOKEN: "redis-test", BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_teststore_secret", VERCEL_BLOB_API_URL: `http://localhost:${apiPort}`, NODE_EXTRA_CA_CERTS: path.join(dir, "cert.pem") }, close: () => { for (const s of [redis, blob, api]) s.close(); } };
 }

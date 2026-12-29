@@ -1,6 +1,8 @@
 import type { Clip, Person } from "./types.ts";
 
 export const CONSENT_VERSION = "2026-12-28";
+/** The agreement on a signer's own page, in components/Record.tsx. Change this when its words change, and everybody is asked again. */
+export const SIGNER_AGREEMENT = "2026-12-29";
 
 export type Switches = { hasKey: boolean; approved: boolean; off: boolean };
 export const switches = (env: Record<string, string | undefined> = process.env): Switches => ({
@@ -11,6 +13,9 @@ export const switches = (env: Record<string, string | undefined> = process.env):
 
 /** Visitors' cameras: only with a key and written approval. */
 export const cameraOn = (s: Switches) => s.hasKey && s.approved && !s.off;
+
+/** Generated signers and IRIS's words are both Sign-Speak's "Output". Nobody but a judge sees them before written approval (API terms 3.4 and 3.10). */
+export const outputShown = (s: Switches, judge: boolean) => s.approved || judge;
 
 /** For our own loader (scripts/library.ts), never for visitors: we may test with computer-generated clips before approval. */
 export function weMayRead(s: Switches, clip: Clip, person: Person): boolean {

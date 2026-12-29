@@ -14,6 +14,8 @@ export type Person = {
   consentDate?: string;
   /** We paid them. Only then does the app say so. */
   paid?: boolean;
+  /** What they may film in the app. answer: question ids, or "w-<waiting id>". ask: how many questions of their own. verdict: did the answer help? */
+  invited?: { answer: string[]; ask?: number; verdict?: boolean };
   /** Not a person. "placeholder" is only in old data and is never shown. */
   notAPerson?: "placeholder" | "generated";
 };
@@ -29,7 +31,16 @@ export type Clip = {
   seconds: number;
   consent: Consent;
   drafts: Draft[];
+  /** When it was filmed in the app. */
+  at?: string;
 };
+
+/** A clip filmed in the app, kept in a table of its own so that our loader can never overwrite it. */
+export type Recorded = { clip: Clip; questionId?: string; helped?: Journey["helped"] };
+/** What a signer agreed to, before their first clip. */
+export type Agreement = { version: string; at: string; demoVideo: boolean };
+/** A question passed on by a visitor. Only its own private link shows it. */
+export type Waiting = { id: string; text: string; at: string; answeredBy?: string };
 
 export type Question = {
   id: string;
@@ -49,11 +60,10 @@ export type Journey = {
   helpedAt?: string;
   helped?: "yes" | "partly" | "no";
   verdictClipId?: string;
-  changeAsked?: string;
-  changeMade?: string;
 };
 
-export type Library = { people: Person[]; clips: Clip[]; questions: Question[]; answers: Answer[]; journey: Journey | null };
+/** verdicts: filmed in the app. The saved library has none, because its journey names its own. */
+export type Library = { people: Person[]; clips: Clip[]; questions: Question[]; answers: Answer[]; journey: Journey | null; verdicts?: { clipId: string; questionId: string; helped: NonNullable<Journey["helped"]> }[] };
 
 /** Written only by the signer, from their private link. */
 export type Review = {
@@ -84,8 +94,10 @@ export type PublicLibrary = {
   /** Signed questions kept only to ask with, for people who can't or won't use a camera. */
   asks: PublicClip[];
   howto?: PublicClip;
-  journey: (Omit<Journey, "verdictClipId"> & { verdict?: PublicClip }) | null;
+  journey: (Omit<Journey, "verdictClipId"> & { answer?: PublicClip; verdict?: PublicClip }) | null;
   /** People with at least one approved answer. */
   people: number;
   allPaid: boolean;
+  /** Our storage does not answer, so nobody's clips can be shown. Then nothing may be said about who has answered. */
+  down?: boolean;
 };

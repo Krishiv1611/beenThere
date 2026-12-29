@@ -1,56 +1,45 @@
-import { approvalHash, isApproved } from "@/lib/approval.ts";
-import { findByToken } from "@/lib/clips.ts";
+import { approvalHash } from "@/lib/approval.ts";
+import { dropRecorded, findByToken, usedFor } from "@/lib/clips.ts";
+import { SIGNER_AGREEMENT } from "@/lib/gate.ts";
+import { signerView } from "@/lib/review.ts";
 import { handle, json, limit, sameSite } from "@/lib/server.ts";
-import { getHidden, getReviews, store } from "@/lib/store.ts";
-import type { Review } from "@/lib/types.ts";
+import { getReviews, store } from "@/lib/store.ts";
+import type { Agreement, Review } from "@/lib/types.ts";
 
 type Ctx = { params: Promise<{ token: string }> };
 export const dynamic = "force-dynamic";
-
-async function view(token: string) {
-  const f = await findByToken(token); if (!f) return null;
-  const [reviews, hidden] = await Promise.all([getReviews(), getHidden()]);
-  const asked = (clipId: string) => {
-    const a = f.lib.answers.find((x) => x.clipId === clipId);
-    return f.lib.questions.find((q) => q.id === a?.questionId)?.text ?? null;
-  };
-  // Which of our twelve a signed question is, so nobody has to guess from the picture.
-  const listed = (clipId: string) => f.lib.questions.find((q) => q.source === "list" && [`list-${q.id}`, `list-${f.person.id}-${q.id}`].includes(clipId))?.text ?? null;
-  return { name: f.person.name, about: f.person.about, hidden: !!hidden[f.person.id], clips: f.clips.map((c) => {
-    const r = reviews[c.id], d = c.drafts.at(-1);
-    return { id: c.id, kind: c.kind, asked: asked(c.id), listed: listed(c.id), consent: c.consent, review: r ?? null, approved: isApproved(c, r),
-      // Their own English comes first. IRIS's reading is only shown after that, so it cannot lead them.
-      draft: d && r?.english ? { text: d.text, at: d.at } : null, draftWaiting: !!d && !r?.english };
-  }) };
-}
-export type ReviewView = NonNullable<Awaited<ReturnType<typeof view>>>;
+const GONE = "This link does not work. Please ask us for a new one.";
 
 export const GET = (_: Request, { params }: Ctx) => handle(async () => {
-  const v = await view((await params).token);
-  return v ? json(v) : json({ error: "This link does not work. Please ask us for a new one." }, 404);
+  const v = await signerView((await params).token);
+  return v ? json(v) : json({ error: GONE }, 404);
 });
 
 export const POST = (req: Request, { params }: Ctx) => handle(async () => {
   sameSite(req); await limit(req, "review");
-  const { token } = await params, f = await findByToken(token);
-  if (!f) return json({ error: "This link does not work. Please ask us for a new one." }, 404);
-  const b = (await req.json().catch(() => ({}))) as { action?: string; clipId?: string; english?: string; words?: string; irisWas?: Review["irisWas"] };
-  if (b.action === "hide" || b.action === "show") {
-    if (b.action === "hide") await store().hset("hidden", f.person.id, new Date().toISOString()); else await store().hdel("hidden", f.person.id);
-    return json(await view(token));
-  }
+  const { token } = await params, f = await findByToken(token), who = f?.person.id;
+  if (!f || !who) return json({ error: GONE }, 404);
+  const b = (await req.json().catch(() => ({}))) as { action?: string; clipId?: string; sha?: string; english?: string; words?: string; irisWas?: Review["irisWas"]; demoVideo?: boolean };
+  const done = async () => json(await signerView(token)), now = new Date().toISOString();
+  if (b.action === "agree") { await store().hset("agreed", who, { version: SIGNER_AGREEMENT, at: now, demoVideo: b.demoVideo === true } satisfies Agreement); return done(); }
+  if (b.action === "hide" || b.action === "show") { if (b.action === "hide") await store().hset("hidden", who, now); else await store().hdel("hidden", who); return done(); }
   const clip = f.clips.find((c) => c.id === b.clipId);
-  if (!clip) return json({ error: "That clip is not yours to change." }, 404);
-  const old = (await getReviews())[clip.id];
+  if (!clip) return json({ error: "That clip is not yours to change, or it is gone. Please reload this page." }, 404);
+  if (b.action === "delete") { if (!clip.at) return json({ error: "We loaded this clip for you. Ask us, and we will delete it." }, 400); await dropRecorded(clip); return done(); }
+  const reviews = await getReviews(), old = reviews[clip.id];
   const english = typeof b.english === "string" ? b.english.trim().slice(0, 1500) : old?.english ?? "";
   const words = clip.kind === "answer" && typeof b.words === "string" ? b.words.trim().slice(0, 3000) : old?.words;
   const irisWas = b.irisWas && ["same", "partly", "wrong"].includes(b.irisWas) ? b.irisWas : old?.irisWas;
   const next: Review = { english, words: words || undefined, irisWas };
   if (b.action === "approve") {
     if (!english) return json({ error: "Please write the English first." }, 400);
-    next.hash = approvalHash(clip, english, words || undefined); next.at = new Date().toISOString();
+    // They may only approve the clip that was in front of them.
+    if (b.sha !== clip.sha) return json({ error: "This clip has changed since you opened this page. Please reload it and look again." }, 409);
+    next.hash = approvalHash(clip, english, words || undefined); next.at = now;
   } else if (b.action === "refuse") next.refused = true;
   else if (b.action !== "save") return json({ error: "Unknown action." }, 400);
   await store().hset("reviews", clip.id, next);
-  return json(await view(token));
+  // The new take is public now, so the ones before it go.
+  if (b.action === "approve" && clip.at && clip.kind !== "question") for (const c of f.clips) if (c.at && c.at < clip.at && c.kind === clip.kind && usedFor(f.lib, c.id) === usedFor(f.lib, clip.id)) await dropRecorded(c);
+  return done();
 });

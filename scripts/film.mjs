@@ -15,7 +15,7 @@ const cdp = await ctx.newCDPSession(p), frames = [], captions = [];
 cdp.on("Page.screencastFrame", ({ data, sessionId, metadata }) => { const f = path.join(tmp, `${String(frames.length).padStart(6, "0")}.jpg`); writeFileSync(f, Buffer.from(data, "base64")); frames.push([f, metadata.timestamp]); cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {}); });
 const now = () => Date.now() / 1000, caption = (text) => captions.push([text, now()]), hold = (s) => p.waitForTimeout(s * 1000);
 await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: W * SCALE, maxHeight: H * SCALE });
-caption("Most sign language apps put a hearing person on the other side."); await hold(3.5); caption("This one is for Deaf people answering each other."); await hold(3.5);
+caption("A first week at a college or job where nobody signs."); await hold(3.5); caption("Who can you ask?"); await hold(3.5);
 await p.getByRole("button", { name: "Watch a question find its answer" }).click(); await p.waitForSelector(".recorded"); const made = (await p.locator(".recorded .tag").count()) > 0, box = p.getByRole("checkbox");
 caption(made ? "A signed question. This signer is computer-generated, and says so." : "A signed question."); if (await box.count()) { await hold(2); await box.check(); await p.getByRole("button", { name: "Ask this" }).click(); }
 await p.waitForSelector(".choose:not(.recorded), .nobody"); const receipt = (await p.locator(".receipt").count()) ? await p.locator(".receipt").innerText() : "";

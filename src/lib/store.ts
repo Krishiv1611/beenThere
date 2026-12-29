@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Hidden, Reviews } from "./approval.ts";
-import type { Library } from "./types.ts";
+import { addRecorded, type Hidden, type Reviews } from "./approval.ts";
+import type { Agreement, Library, Recorded, Waiting } from "./types.ts";
 
 /** A tiny key-value store: Upstash Redis online, one JSON file on your own computer. */
 export interface KV {
@@ -13,6 +13,9 @@ export interface KV {
   /** Adds n and returns the total; the count disappears after ttl seconds. */
   count(key: string, n: number, ttl: number): Promise<number>;
 }
+
+/** Storage that is not set up, or does not answer. */
+export class StoreError extends Error {}
 
 export const DATA = process.env.DATA_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), "data");
 
@@ -47,9 +50,9 @@ class FileKV implements KV {
 class RedisKV implements KV {
   constructor(private url: string, private token: string) {}
   private async cmd<T>(...args: (string | number)[]): Promise<T> {
-    const r = await fetch(this.url, { method: "POST", cache: "no-store", headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" }, body: JSON.stringify(args), signal: AbortSignal.timeout(6000) });
-    const b = (await r.json()) as { result: T; error?: string };
-    if (!r.ok || b.error) throw new Error(`storage: ${b.error ?? r.status}`);
+    const [r, b] = await fetch(this.url, { method: "POST", cache: "no-store", headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" }, body: JSON.stringify(args), signal: AbortSignal.timeout(4000) })
+      .then(async (r) => [r, (await r.json()) as { result: T; error?: string }] as const).catch((e: Error) => { throw new StoreError(`storage: ${e.name}`); });
+    if (!r.ok || b.error) throw new StoreError(`storage: ${b.error ?? r.status}`);
     return b.result;
   }
   async get<T>(k: string) { const v = await this.cmd<string | null>("GET", "bt:" + k); return v ? (JSON.parse(v) as T) : null; }
@@ -71,17 +74,23 @@ class RedisKV implements KV {
 let kv: KV | undefined;
 export function store(): KV {
   if (kv) return kv;
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim(), token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  // Vercel names them KV_... when you add the database from its own page.
+  const env = process.env, url = (env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL)?.trim(), token = (env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN)?.trim();
   if (url && token) kv = new RedisKV(url, token);
-  else if (process.env.VERCEL) throw new Error("Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN");
+  else if (process.env.VERCEL) throw new StoreError("storage: set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN");
   else kv = new FileKV();
   return kv;
 }
 
 export const EMPTY: Library = { people: [], clips: [], questions: [], answers: [], journey: null };
-export const getLibrary = async () => (await store().get<Library>("library")) ?? EMPTY;
+/** What our loader put in. Only the loader edits this. */
+export const getSavedLibrary = async () => (await store().get<Library>("library")) ?? EMPTY;
+export const getRecorded = async () => store().hall<Recorded>("recorded");
+export const getAgreed = async () => store().hall<Agreement>("agreed");
+/** Saved and filmed in the app. This is what everything reads. */
+export const getLibrary = async (): Promise<Library> => { const [saved, recorded] = await Promise.all([getSavedLibrary(), getRecorded()]); return addRecorded(saved, Object.values(recorded)); };
 export const saveLibrary = (l: Library) => store().set("library", l);
-export const getReviews = () => store().hall<Reviews[string]>("reviews");
-export const getHidden = () => store().hall<string>("hidden") as Promise<Hidden>;
-
-export type Waiting = { id: string; text: string; at: string; answeredBy?: string };
+// async, because store() itself can throw: the caller then gets a failed promise and not a crash.
+export const getReviews = async (): Promise<Reviews> => store().hall<Reviews[string]>("reviews");
+export const getHidden = async (): Promise<Hidden> => store().hall<string>("hidden");
+export const getWaiting = async () => store().hall<Waiting>("waiting");

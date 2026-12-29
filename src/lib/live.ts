@@ -23,7 +23,7 @@ export async function openLive(o: { video: MediaStreamTrack; secret: string; ice
   const broke = (why: string) => { fail(new Error(why)); lost(new Error(why)); };
   const close = () => {
     if (closed) return; closed = true; broke("closed");
-    // Closing first would end the call, and then the hang-up is refused.
+    // Closing first would end the call, and then the hang-up is refused. No more picture goes out in the meantime.
     if (!url) return pc.close();
     o.video.enabled = false;
     void Promise.race([fetch(url, { method: "DELETE", headers: { Authorization: `Bearer ${o.secret}` }, keepalive: true }), later(3000, "slow")]).catch(() => {}).finally(() => pc.close());
@@ -71,11 +71,13 @@ export const getSecret = (body: { clipId?: string }) =>
 export async function readFileWay(from: { clipId: string } | { video: Blob }, alive = () => true): Promise<Reading> {
   const { id } = "clipId" in from ? await post<{ id: string }>(`/api/read?clip=${encodeURIComponent(from.clipId)}`, { headers: who() })
     : await post<{ id: string }>("/api/read", { headers: { "Content-Type": from.video.type.split(";")[0], ...who() }, body: from.video });
-  for (let i = 0; i < 60 && alive(); i++) {
+  for (let i = 0, missed = 0; i < 60 && alive(); i++) {
     await new Promise((r) => setTimeout(r, 1500));
-    const j = await fetch(`/api/read/${id}`).then((r) => r.json());
-    if (j.status === "done") return { quick: "", final: j.text, model: j.model };
-    if (j.status !== "working") throw new Error(j.error || "IRIS could not read this video.");
+    const r = await fetch(`/api/read/${id}`, { headers: who() }).catch(() => null), j = await r?.json().catch(() => null);
+    if (j?.status === "done") return { quick: "", final: j.text, model: j.model };
+    if (j?.status === "working") { missed = 0; continue; }
+    // A lost answer is not the end: a phone may just have changed networks. A plain no is.
+    if ((j && r!.status < 500) || ++missed > 5) throw new Error(j?.error || (j ? "IRIS could not read this video." : "The connection was lost. Please try again."));
   }
   throw new Error("This is taking too long.");
 }

@@ -11,7 +11,7 @@ import { approveAll } from "./helpers.mjs";
 mkdirSync("shots", { recursive: true });
 const dir = mkdtempSync(path.join(os.tmpdir(), "been-there-")), film = path.join(dir, "film.mp4"), api = await fakeSignSpeak(3298, () => film);
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=640x360:d=2", film]);
-const env = { ...process.env, DATA_DIR: dir, ANTHROPIC_API_KEY: "", UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "", BLOB_READ_WRITE_TOKEN: "", SIGN_SPEAK_API_BASE: "http://localhost:3298/v1", SIGN_SPEAK_API_KEY: "test", SIGN_SPEAK_OFF: "no", SIGN_SPEAK_APPROVED: "yes" };
+const env = { ...process.env, DATA_DIR: dir, ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://localhost:3298", UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "", BLOB_READ_WRITE_TOKEN: "", SIGN_SPEAK_API_BASE: "http://localhost:3298/v1", SIGN_SPEAK_API_KEY: "test", SIGN_SPEAK_OFF: "no", SIGN_SPEAK_APPROVED: "yes" };
 const run = (...a) => new Promise((ok, no) => spawn(process.execPath, a, { env, stdio: ["ignore", "ignore", "inherit"] }).on("exit", (c) => (c ? no(new Error(a.join(" "))) : ok())));
 const made = await promisify(execFile)(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/library.ts", "person", "ana", "Ana Test", "Test only", "2026-12-28"], { env }), token = /review\/(\S+)/.exec(made.stdout)[1]; for (const q of ["lunch", "where-to-sit"]) await run("node_modules/tsx/dist/cli.mjs", "scripts/library.ts", "answer", "ana", q, film);
 for (const c of ["generated-set", "read"]) await run("node_modules/tsx/dist/cli.mjs", "scripts/library.ts", c);

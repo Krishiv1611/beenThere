@@ -17,6 +17,7 @@
     "test:browser": "node tests/browser/run.mjs",
     "test:others": "node tests/browser/others.mjs",
     "test:online": "node tests/browser/online.mjs",
+    "test:record": "node tests/browser/record.mjs",
     "approval-pdf": "node scripts/approval-pdf.mjs"
   },
   "dependencies": {

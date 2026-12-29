@@ -5,16 +5,19 @@ export class SignSpeakError extends Error {
   constructor(public status: number, public code: string) { super(`Sign-Speak ${status} ${code}`); }
 }
 
-async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+/** Tries once more when Sign-Speak is busy. Both tries together stay inside our routes' 30 seconds. */
+async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}, until = Date.now() + 25_000, again = true): Promise<T> {
   const { json, headers, ...rest } = init;
   const r = await fetch(API + path, {
-    ...rest, cache: "no-store", signal: AbortSignal.timeout(20_000),
+    ...rest, cache: "no-store", signal: AbortSignal.timeout(Math.max(1, until - Date.now())),
     headers: { Authorization: `Bearer ${process.env.SIGN_SPEAK_API_KEY?.trim()}`, ...(json ? { "Content-Type": "application/json" } : {}), ...headers },
     body: json ? JSON.stringify(json) : rest.body,
   });
   const text = await r.text();
   let body: unknown = null;
   try { body = JSON.parse(text); } catch { /* not JSON */ }
+  const wait = Number(r.headers.get("retry-after") ?? 1) * 1000;
+  if (again && [429, 500, 503].includes(r.status) && wait <= 3000) { await new Promise((ok) => setTimeout(ok, wait)); return call(path, init, until, false); }
   if (!r.ok) throw new SignSpeakError(r.status, (body as { error?: { code?: string } })?.error?.code ?? "unknown");
   return body as T;
 }

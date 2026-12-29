@@ -22,7 +22,7 @@ const schema = {
 /** Undefined when no key is set, so the caller uses the word match. */
 export function aiMatcher(): AiCall | undefined {
   if (!process.env.ANTHROPIC_API_KEY?.trim()) return undefined;
-  const client = new Anthropic({ timeout: 8_000, maxRetries: 1 });
+  const client = new Anthropic({ timeout: 7_000, maxRetries: 0 });
   return async (texts, cands) => {
     const library = cands.map((c) => ({ question_id: c.id, question: c.text, answers: c.answers, our_notes_on_videos_elsewhere: c.notes ?? [] }));
     const res = await client.messages.parse({

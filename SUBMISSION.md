@@ -1,6 +1,6 @@
 # Answers for the submission form
 
-Each answer must be true on the day you submit. Pick the version that matches what happened, and delete the rest. Long answers stop at 1,000 characters; `npm test` checks the ones marked with a limit.
+Each answer below is true on 29 December 2026. Read them again on the day you submit, change what has changed, and fill in every [bracket]. Long answers stop at 1,000 characters; `npm test` checks the ones marked with a limit.
 
 ## Project name
 
@@ -8,45 +8,45 @@ Been There
 
 ## Short description
 
-Most sign language apps connect a Deaf person to a hearing one. Been There is for Deaf people answering each other: sign a question about your first week somewhere nobody signs, IRIS 5 reads it, and someone who's been there answers in ASL.
+Sign a question about your first week at a college or job where nobody signs. IRIS 5 reads it, and the app opens the ASL help that exists. Where there is none, we leave the place empty instead of using an avatar. No Deaf person has answered or tested it yet.
+
+**Once two people have swapped a question and an answer, use this instead:**
+
+"[Name], starting [job], signed a real question. [Name] answered in ASL [5] hours later. Did it help? "[Their words]." The answer is there for the next person."
 
 ## What problem does it solve, and who is it for? (1000)
 
 <!-- answer -->
 For a Deaf person starting at a college or job where nobody signs.
 
-About half of the 65 US disability-services offices in a National Deaf Center survey had 10 or fewer deaf students. The first interpreter request, the first group meeting, the first lunch: there may be nobody to ask who has done it. We checked 20 state universities, picked before looking. Of the 14 whose sites we could read, one had a signed video on its page about getting interpreters.
+The first interpreter request, the first meeting, the first lunch: there may be nobody to ask who has done it. In a National Deaf Center survey of 65 US institutions, about half of disability-services directors or coordinators said they had 10 or fewer deaf students. We checked 20 state universities, picked before looking. Of the 14 whose sites we could read, one had a signed video on its page about getting interpreters.
 
-In Been There you sign your question. You confirm by watching a signed question, not by checking English. Then people who have been there answer in ASL, each answer played whole. No avatar answers anyone. If nobody has answered, it says "No answer yet" and points to people who can help today. It never pretends a question was sent.
+You ask in ASL or by typing. The app opens what exists: an answer in ASL by someone who has been there, played whole, or signed help on another site. Where there is neither, the place stays empty. No avatar answers anyone, and it never pretends a question was sent.
 
-We are hearing and don't sign, and we chose the idea before Deaf people were involved. Our "For judges" page also shows the evidence against us.
+We are hearing and don't sign, and we chose the idea before Deaf people were involved. No Deaf person has answered or tested it yet. Our "For judges" page also shows the evidence against us.
 <!-- end -->
 
-**Add one of these if it is true, and shorten the rest to fit:**
-
-- "[Name], who starts [a new job] in January, signed a real question. [Name] answered it in ASL [4 hours] later. Asked if it helped, [Name] signed: [their words]."
-- "[Two] paid Deaf signers recorded and approved every answer."
-- "No Deaf person has recorded for it or tested it yet. The answer seats are shown empty."
+**When a Deaf person has answered or tested it, that sentence is no longer true.** Put this in its place, and shorten the rest to fit: "[Name], starting [job], signed a real question. [Name] answered in ASL [5] hours later. Did it help? "[Their words]." The answer is there for the next person."
 
 ## Which parts are new? (1000)
 
 <!-- answer -->
-All of it. The first commit is from 28 December 2026, inside the submission period. There was no earlier product. We used open-source libraries (Next.js, React and others, listed in package.json), the Atkinson Hyperlegible font, the Sign-Speak API and the Claude API.
+All of it. The first commit is from December 28, 2026, inside the submission period. There was no earlier product. We used open-source libraries (Next.js, React and others, listed in package.json), the Atkinson Hyperlegible font and the Sign-Speak API. The search can use the Claude API. Without a key it uses our own word match.
 <!-- end -->
 
 ## How is Sign-Speak's technology integrated? (1000)
 
 <!-- answer -->
-IRIS 5 is how a question gets in.
+IRIS 5 is how a signed question gets in.
 
-Live: our server gets a one-use secret from POST /realtime/client_secrets, and the browser streams video straight to Sign-Speak over WebRTC. iris.5.glimpse gives a quick reading, iris.5.glance the final one. We search with both, so one bad reading can still reach the right question.
+Live: our server gets a one-use secret from POST /realtime/client_secrets, and the browser streams video to Sign-Speak over WebRTC. iris.5.glimpse gives a quick reading, iris.5.glance the final one. We search with both, so one bad reading can still reach the right question. If no line opens, the same recording goes to POST /sign/translations, so nobody signs twice.
 
-Backup: if the live line is busy, the same recording goes to POST /sign/translations, so nobody signs twice. If IRIS is down, a saved reading is used and labelled with its date.
+No camera: on the judges' link, a stored signed clip plays and you see what IRIS read, live or saved, with model and time. Those clips are made with POST /sign/generations and always labelled. They only ask, never answer.
 
-No camera: "Watch a question find its answer" plays a stored signed clip and shows what IRIS read, live or saved, with its model and time. Some clips are made with POST /sign/generations, always labelled. They only ask, never answer.
-
-Every call passes one gate in our code (src/lib/gate.ts), which checks consent and your written approval. IRIS's reading is never shown as a person's words until they approve it. We publish what IRIS read beside what was signed, mistakes included.
+One gate in our code (src/lib/gate.ts) stands before every call. It checks consent and your written approval. Until you approve, visitors' cameras stay off, and generated signers and IRIS's words are shown on the judges' link only. We show what IRIS read beside what was signed, mistakes included.
 <!-- end -->
+
+**Once Sign-Speak has approved in writing,** replace the sentence that starts "Until you approve" with: "You approved the screens on [date]."
 
 If Sign-Speak says no to publishing the mistakes (question 4 of the email), delete the last sentence and the table on the "For judges" page.
 
@@ -56,10 +56,10 @@ If Sign-Speak says no to publishing the mistakes (question 4 of the email), dele
 1. Hosted app, no login: [link]
 2. "For judges" page, with what to click for each criterion: [link]/proof
 3. Code: [repository link]. src/lib/live.ts is the live session, src/lib/signspeak.ts has every server call, src/lib/gate.ts is the consent gate.
-4. Tests: unit tests for the rules, and a real Chrome run with a fake camera and a stand-in for Sign-Speak. It covers the live path, the slower path, IRIS being down, consent, approval, phone size and accessibility rules (WCAG 2.2 AA, checked by axe).
+4. Tests: unit tests for the rules, and a real Chrome run with a fake camera and a stand-in for Sign-Speak. It covers the live path, the slower path, IRIS being down, consent, approval, phone size and automated accessibility rules (axe, WCAG 2.2 AA).
 5. API usage: our calls to client_secrets, translations and generations are under the account [email you registered with].
 
-To see IRIS work without signing: open [judges' link], press "Watch a question find its answer", tick the box, press "Ask this".
+To see IRIS work without signing: open [judges' link], press "Watch a question find its answer", tick the box, press "Ask this". The public address shows none of this until you approve the app.
 <!-- end -->
 
 ## Product feedback

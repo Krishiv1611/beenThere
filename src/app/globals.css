@@ -33,6 +33,7 @@ main > section, main > form { padding: 2.5rem max(1.25rem, calc((100vw - var(--w
 .btn.yellow:hover:not(:disabled) { background: var(--white); border-color: var(--yellow); }
 .btn.yellow:disabled { background: transparent; border: 2px dashed currentColor; color: inherit; }
 .btn.line { border-color: currentColor; }
+.btn.ink:disabled { background: transparent; border: 2px dashed currentColor; color: inherit; }
 .btn.ink { background: var(--teal); color: var(--white); }
 .btn.link { text-decoration: underline; text-underline-offset: 0.18em; padding-inline: 0.3rem; }
 .tag { display: inline-block; font-size: 1rem; font-weight: 700; border: 2px dashed currentColor; border-radius: 4px; padding: 0 0.45rem; margin-top: 0.4rem; }
@@ -49,25 +50,36 @@ main > section, main > form { padding: 2.5rem max(1.25rem, calc((100vw - var(--w
 .card-text { padding: 1rem 1.1rem 1.2rem; display: grid; gap: 0.35rem; align-content: start; }
 .card b { font-size: 1.25rem; line-height: 1.25; text-wrap: balance; }
 .card:hover { border-color: var(--ink); box-shadow: 0 0 0 4px var(--yellow); }
-.count { white-space: nowrap; }
 
-/* Twelve seats. Filled = answered here, outlined = help elsewhere, dashed = nobody yet. */
+/* A question, and the place beside it that only a person can fill. */
+.hero[data-demo="true"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } .hero[data-demo="true"] h1 { font-size: clamp(2.2rem, 4.4vw, 3.3rem); }
+.demo { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; align-items: start; }
+.signed { width: 100%; } .signed video { border-radius: 6px; } .signed .row { margin-top: 0.6rem; }
+.demo .asks { display: grid; gap: 0.7rem; } .demo .read { font-size: 1.2rem; min-height: 6.4em; } .demo .read .small { display: block; margin-top: 0.3rem; }
+.person { display: grid; gap: 0.9rem; text-align: left; font-size: 1.15rem; } .frame { display: block; position: relative; border: 3px dashed var(--yellow); border-radius: 6px; aspect-ratio: 4 / 5; overflow: hidden; }
+.frame .seat { position: absolute; inset: 0; color: var(--yellow); } .frame .seat svg { max-width: none; width: 88%; } .frame img { position: absolute; inset: 0; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s; }
+.demo[data-over="true"] .frame img { opacity: 1; } .demo[data-over="true"] button .frame { border-style: solid; }
+
+/* Twelve questions. Filled = answered here, outlined = help elsewhere, dashed = nobody yet. */
 .map ul { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.7rem; max-width: 34rem; }
 .map p { margin-top: 1rem; } .map b { font-size: 1.25rem; }
 .map svg, .chair svg { display: block; width: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 [data-kind="recorded"] > svg { fill: currentColor; } [data-kind="empty"] svg { stroke-dasharray: 3.2 2.8; }
 .hero .map ul { grid-template-columns: repeat(4, 1fr); } .hero .map [data-kind="recorded"], .hero .map [data-kind="online"] { color: var(--yellow); }
-.seats > ul { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); margin: 1.4rem 0; }
+/* The questions stand like a timetable: the part of the week on the left, its questions on the right. */
+.part { display: grid; grid-template-columns: 11rem 1fr; gap: 1.1rem 2rem; border-top: 2px solid var(--teal); padding: 1.3rem 0; margin-top: 1.3rem; } .part + .part { margin-top: 0; } .part h3 { font-size: 1.3rem; }
+.part ul { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
 .seats .map { margin-top: 1rem; color: var(--teal); } .seats .map ul { grid-template-columns: repeat(12, 1fr); }
 .seats li { display: flex; }
-.seat-card { width: 100%; } .seat-card img { aspect-ratio: 16 / 10; } .seat-card[data-kind="empty"] { border-style: dashed; background: transparent; }
-.chair { display: grid; place-items: end center; aspect-ratio: 16 / 7; padding: 0.9rem 0 0; color: var(--teal); } .chair svg { width: 5.2rem; }
-.seat-card .card-text { border-top: 2px solid var(--teal); flex: 1; } .seat-card[data-kind="empty"] .card-text { border-top-style: dashed; }
+.seat-card { width: 100%; flex-direction: row; } .seat-card img, .chair { width: 32%; flex: none; aspect-ratio: auto; min-height: 7.5rem; } .seat-card[data-kind="empty"] { border-style: dashed; background: transparent; }
+.chair { display: grid; place-items: end center; padding: 0.9rem 0 0; color: var(--teal); } .chair svg { width: 4.2rem; }
+.seat-card .card-text { border-left: 2px solid var(--teal); flex: 1; align-content: center; } .seat-card[data-kind="empty"] .card-text { border-left-style: dashed; }
 .seat-card b { font-size: 1.15rem; }
 .elsewhere { display: grid; gap: 1rem; border-top: 2px solid currentColor; padding-top: 1.2rem; }
 .elsewhere ul { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
 .elsewhere li { background: var(--mist); color: var(--ink); border-radius: 6px; padding: 1.1rem 1.2rem 1.3rem; display: grid; gap: 0.7rem; align-content: start; justify-items: start; }
 .elsewhere dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.8rem; } .elsewhere dt { font-weight: 700; } .elsewhere .btn { border-color: var(--ink); display: inline-flex; align-items: center; text-decoration: none; }
+.elsewhere h2 { font-size: 1.1rem; line-height: 1.3; }
 .elsewhere li :focus-visible { outline-color: var(--ink); }
 .pick { columns: 2; column-gap: 2rem; } .pick li { break-inside: avoid; } .pick .btn { text-align: left; font-weight: 400; }
 .receipt { font-size: 1rem; } .on-teal { margin-top: 1.2rem; max-width: 52rem; } .on-teal input { accent-color: var(--yellow); }
@@ -76,6 +88,9 @@ main > section, main > form { padding: 2.5rem max(1.25rem, calc((100vw - var(--w
 .seat { color: inherit; text-align: center; display: grid; gap: 0.6rem; justify-items: center; align-content: end; }
 .seat svg { width: 100%; max-width: 15rem; }
 .seat p { max-width: 32rem; }
+
+/* Before any result, when somebody may be in danger */
+.danger { background: var(--yellow); padding-block: 1.2rem !important; font-size: 1.25rem; } .danger a { font-weight: 700; display: inline-block; padding: 0.4rem 0; }
 
 /* Player and choices, on teal */
 .answers, .choose, .searching, .nobody, .camera { background: var(--teal); color: var(--white); min-height: 78vh; }
@@ -109,6 +124,7 @@ main > section, main > form { padding: 2.5rem max(1.25rem, calc((100vw - var(--w
 .choose ul[data-n="2"] { grid-template-columns: repeat(2, 1fr); }
 .choose li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; }
 .choose li p { font-size: 1.25rem; font-weight: 700; line-height: 1.3; flex: 1; }
+.choose li p.why { font-size: 1rem; font-weight: 400; flex: none; }
 .choose li video { border-radius: 6px; }
 .choose .seat p { font-size: 1rem; font-weight: 400; }
 .choose .seat { width: 100%; aspect-ratio: 16 / 9; border: 2px dashed currentColor; border-radius: 6px; align-content: center; }
@@ -133,11 +149,20 @@ textarea, input[type="text"] { width: 100%; font: inherit; font-size: 1.25rem; p
 
 /* Camera */
 .camera { display: grid; justify-items: center; align-content: start; gap: 1rem; text-align: center; }
-.lens { width: min(100%, 56rem, 92vh); border: 6px solid transparent; border-radius: 10px; }
+.lens { width: min(100%, 56rem, 92vh); border: 6px solid transparent; border-radius: 10px; position: relative; }
+.lens .count { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(7rem, 28vw, 15rem); font-weight: 700; line-height: 1; color: var(--yellow); background: rgb(16 36 43 / 0.35); border-radius: 4px; }
 .lens video { transform: scaleX(-1); aspect-ratio: 16 / 9; object-fit: contain; border-radius: 4px; background: #0a3743; }
 .camera[data-step="signing"] .lens { border-color: var(--yellow); }
 .live { font-size: 1.4rem; min-height: 2.9em; max-width: 44rem; }
 .camera .row { margin: 0; }
+/* A signer's own filming. The whole picture stays visible, whichever way the phone stands. */
+.lens[data-film] { width: auto; max-width: 100%; } .lens[data-film] video { aspect-ratio: auto; width: auto; max-width: 100%; max-height: 62vh; margin-inline: auto; }
+.bar { width: min(100%, 30rem); height: 1rem; accent-color: var(--yellow); }
+.notice { border: 2px solid currentColor; border-radius: 6px; padding: 0.8rem 1rem; }
+.doc .tasks ul:not([class]) { padding: 0; list-style: none; } .tasks ul { display: grid; gap: 0.8rem; margin-top: 0.8rem; } .tasks li { display: flex; flex-wrap: wrap; gap: 0.8rem 1.5rem; justify-content: space-between; align-items: center; border-top: 2px solid var(--teal); padding-top: 0.8rem; } .tasks li p { flex: 1 1 16rem; }
+/* An empty message takes no room, but stays there for screen readers. */
+.note:empty { margin-top: -1.1rem; } .doc p + .btn { margin-top: 1rem; }
+.panel video { max-height: 60vh; object-fit: contain; border-radius: 6px; } .panel fieldset label { display: flex; align-items: flex-start; padding: 0.4rem 0; margin: 0; } .panel fieldset input { flex: none; }
 
 /* The question that travelled, and IRIS */
 .journey { background: var(--white); }
@@ -169,8 +194,10 @@ fieldset { border: 2px solid var(--teal); border-radius: 6px; padding: 0.8rem 1r
   main > section, main > form { padding-block: 1.8rem; }
   .hero { grid-template-columns: 1fr; } .hero .map ul { grid-template-columns: repeat(6, 1fr); }
   .choose ul, .choose ul[data-n], .nobody { grid-template-columns: 1fr; }
-  .seats > ul { grid-template-columns: 1fr; } .seat-card { flex-direction: row; } .seat-card img, .chair { width: 34%; aspect-ratio: auto; min-height: 7.5rem; } .chair svg { width: 3.6rem; } .seat-card .card-text { border-top: 0; border-left: 2px solid var(--teal); } .seat-card[data-kind="empty"] .card-text { border-left-style: dashed; } .seats .map ul { grid-template-columns: repeat(6, 1fr); } .pick { columns: 1; }
-  .card-text { align-content: center; }
+  .part, .part ul { grid-template-columns: minmax(0, 1fr); } .hero[data-demo="true"] { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  /* The signing and the place for a person stay side by side. The words go under both. */
+  .demo { gap: 1rem; } .demo .asks { display: contents; } .demo .signed { grid-area: 1 / 1; } .demo .person { grid-area: 1 / 2; } .demo .asks > p, .demo .asks > .tag { grid-column: 1 / -1; justify-self: start; } .demo .read { min-height: 5em; } .demo .frame { aspect-ratio: 1; } .demo .btn { padding-inline: 0.7rem; } .demo .btn.link { padding-inline: 0.2rem; }
+  .seats .map ul { grid-template-columns: repeat(6, 1fr); } .pick { columns: 1; }
   .nobody { min-height: 0; } .nobody .seat svg { max-width: 9rem; } .crowd { grid-template-columns: repeat(3, 1fr); } .crowd .seat:nth-child(n + 4) { display: none; }
   .btn.big { width: 100%; text-align: center; }
 }

@@ -1,13 +1,14 @@
 import { open } from "node:fs/promises";
 import { findByToken, findShown, isUrl, mediaPath } from "@/lib/clips.ts";
-import { handle, json } from "@/lib/server.ts";
+import { outputShown, switches } from "@/lib/gate.ts";
+import { handle, isJudge, json } from "@/lib/server.ts";
 
 export const dynamic = "force-dynamic";
 /** Serves a clip only while it is approved and not hidden, or to its own signer through their private link. */
 export const GET = (req: Request, { params }: { params: Promise<{ id: string }> }) => handle(async () => {
   const { id } = await params, q = new URL(req.url).searchParams, token = q.get("t");
-  const clip = token ? (await findByToken(token))?.clips.find((c) => c.id === id) : (await findShown(id))?.clip;
-  if (!clip) return json({ error: "That clip is not available." }, 404);
+  const shown = token ? undefined : await findShown(id), clip = token ? (await findByToken(token))?.clips.find((c) => c.id === id) : shown?.clip;
+  if (!clip || (shown?.person.notAPerson && !outputShown(switches(), isJudge(q.get("judge"))))) return json({ error: "That clip is not available." }, 404);
   const poster = q.has("poster"), src = poster ? clip.poster : clip.src;
   if (isUrl(src)) return new Response(null, { status: 302, headers: { Location: src, "Cache-Control": "no-store" } });
   const file = await open(mediaPath(src)).catch(() => null);
