@@ -1,7 +1,5 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { addRecorded, type Hidden, type Reviews } from "./approval.ts";
-import type { Agreement, Library, Recorded, Waiting } from "./types.ts";
 
 /** A tiny key-value store: Upstash Redis online, one JSON file on your own computer. */
 export interface KV {
@@ -10,6 +8,9 @@ export interface KV {
   hset(key: string, field: string, value: unknown): Promise<void>;
   hdel(key: string, field: string): Promise<void>;
   hall<T>(key: string): Promise<Record<string, T>>;
+  /** Writes only if nothing is there yet. True for the one who was first. */
+  hsetnx(key: string, field: string, value: unknown): Promise<boolean>;
+  del(key: string): Promise<void>;
   /** Adds n and returns the total; the count disappears after ttl seconds. */
   count(key: string, n: number, ttl: number): Promise<number>;
 }
@@ -27,6 +28,8 @@ class FileKV implements KV {
     try { return JSON.parse(await readFile(this.file, "utf8")); }
     catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return {}; throw e; }
   }
+  /** Reads wait for writes: on Windows an open file cannot be replaced. */
+  private look() { const run = this.queue.then(() => this.read()); this.queue = run.catch(() => {}); return run; }
   private change(fn: (s: Record<string, unknown>) => void) {
     const run = this.queue.then(async () => {
       const s = await this.read(); fn(s);
@@ -36,11 +39,13 @@ class FileKV implements KV {
     this.queue = run.catch(() => {});
     return run;
   }
-  async get<T>(k: string) { return ((await this.read())[k] as T) ?? null; }
+  async get<T>(k: string) { return ((await this.look())[k] as T) ?? null; }
   set(k: string, v: unknown) { return this.change((s) => { s[k] = v; }); }
   hset(k: string, f: string, v: unknown) { return this.change((s) => { s[k] = { ...(s[k] as object), [f]: v }; }); }
   hdel(k: string, f: string) { return this.change((s) => { const h = { ...(s[k] as Record<string, unknown>) }; delete h[f]; s[k] = h; }); }
-  async hall<T>(k: string) { return ((await this.read())[k] as Record<string, T>) ?? {}; }
+  async hall<T>(k: string) { return ((await this.look())[k] as Record<string, T>) ?? {}; }
+  async hsetnx(k: string, f: string, v: unknown) { let won = false; await this.change((s) => { const h = (s[k] ?? {}) as Record<string, unknown>; if (!(f in h)) { won = true; s[k] = { ...h, [f]: v }; } }); return won; }
+  del(k: string) { return this.change((s) => { delete s[k]; }); }
   async count(k: string, n: number, ttl: number) {
     const now = Date.now(), c = this.counts.get(k), cur = c && c.until > now ? c : { n: 0, until: now + ttl * 1000 };
     cur.n += n; this.counts.set(k, cur); return cur.n;
@@ -64,6 +69,8 @@ class RedisKV implements KV {
     for (let i = 0; i < a.length; i += 2) o[a[i]] = JSON.parse(a[i + 1]);
     return o;
   }
+  async hsetnx(k: string, f: string, v: unknown) { return (await this.cmd<number>("HSETNX", "bt:" + k, f, JSON.stringify(v))) === 1; }
+  async del(k: string) { await this.cmd("DEL", "bt:" + k); }
   async count(k: string, n: number, ttl: number) {
     const total = await this.cmd<number>("INCRBY", "bt:n:" + k, n);
     if (total === n) await this.cmd("EXPIRE", "bt:n:" + k, ttl);
@@ -71,26 +78,14 @@ class RedisKV implements KV {
   }
 }
 
-let kv: KV | undefined;
+/** One for the whole server. Each route is its own bundle, and two file stores would overwrite each other's changes. */
+const shared = globalThis as { beenThereStore?: KV };
 export function store(): KV {
-  if (kv) return kv;
+  if (shared.beenThereStore) return shared.beenThereStore; let kv: KV;
   // Vercel names them KV_... when you add the database from its own page.
   const env = process.env, url = (env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL)?.trim(), token = (env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN)?.trim();
   if (url && token) kv = new RedisKV(url, token);
   else if (process.env.VERCEL) throw new StoreError("storage: set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN");
   else kv = new FileKV();
-  return kv;
+  return (shared.beenThereStore = kv);
 }
-
-export const EMPTY: Library = { people: [], clips: [], questions: [], answers: [], journey: null };
-/** What our loader put in. Only the loader edits this. */
-export const getSavedLibrary = async () => (await store().get<Library>("library")) ?? EMPTY;
-export const getRecorded = async () => store().hall<Recorded>("recorded");
-export const getAgreed = async () => store().hall<Agreement>("agreed");
-/** Saved and filmed in the app. This is what everything reads. */
-export const getLibrary = async (): Promise<Library> => { const [saved, recorded] = await Promise.all([getSavedLibrary(), getRecorded()]); return addRecorded(saved, Object.values(recorded)); };
-export const saveLibrary = (l: Library) => store().set("library", l);
-// async, because store() itself can throw: the caller then gets a failed promise and not a crash.
-export const getReviews = async (): Promise<Reviews> => store().hall<Reviews[string]>("reviews");
-export const getHidden = async (): Promise<Hidden> => store().hall<string>("hidden");
-export const getWaiting = async () => store().hall<Waiting>("waiting");

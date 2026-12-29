@@ -1,4 +1,4 @@
-/** The only file that talks to Sign-Speak. Callers must pass gate.assertMayCall first. */
+/** The only file that talks to Sign-Speak. Callers must ask gate.ts first. */
 const API = process.env.SIGN_SPEAK_API_BASE || "https://api.sign-speak.com/v1";
 
 export class SignSpeakError extends Error {
@@ -24,14 +24,7 @@ async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}
 
 export type Job = { id: string; status: "queued" | "in_progress" | "completed" | "failed" | "canceled"; model: string; text?: string | null; error?: { code?: string } | null };
 
-/** One-use secret so the browser can open a live session without seeing our key. Two models give two readings. */
-export const liveSecret = () =>
-  call<{ client_secret: { value: string }; ice_servers: RTCIceServer[] }>("/realtime/client_secrets", {
-    method: "POST",
-    json: { expires_after_seconds: 60, session: { modalities: ["slr"], slr: { model: "iris.5.glance", fps: 30, interim: { model: "iris.5.glimpse", rate_hz: 3 } } } },
-  });
-
-/** The slower way: send the video as a file. No hint is sent, so IRIS is not led to the answer. */
+/** Sends the film itself and nothing else: no hint, no sentence, no name. So IRIS cannot be led to what we hope it reads. */
 export const startReading = (video: Uint8Array, mime: string, key: string, model = "iris.5.glance") =>
   call<Job>("/sign/translations", {
     method: "POST", headers: { "Idempotency-Key": key },
