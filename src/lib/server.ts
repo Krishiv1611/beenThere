@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
+import list from "../../content/questions.json";
 import { sha256, toPublic } from "./approval.ts";
-import { cameraOn, clipMayBeRead, GateError, switches } from "./gate.ts";
+import { cameraOn, GateError, readWay, switches } from "./gate.ts";
 import { SignSpeakError } from "./signspeak.ts";
 import { getHidden, getLibrary, getReviews, store } from "./store.ts";
 
-export async function publicLibrary() {
-  const [lib, reviews, hidden] = await Promise.all([getLibrary(), getReviews(), getHidden()]);
+export async function publicLibrary(judge = false) {
+  const [saved, reviews, hidden] = await Promise.all([getLibrary(), getReviews(), getHidden()]);
+  // The twelve questions are part of the app. They must be there even when the store is new or empty.
+  const missing = list.filter((q) => !saved.questions.some((x) => x.id === q.id)).map((q) => ({ id: q.id, text: q.text, source: "list" as const }));
   const s = switches();
-  return toPublic(lib, reviews, hidden, (c, p) => clipMayBeRead(s, c, p));
+  return toPublic({ ...saved, questions: [...saved.questions, ...missing] }, reviews, hidden, (c, p) => readWay(s, c, p, judge));
 }
 
 export const publicSettings = () => ({
@@ -16,8 +19,11 @@ export const publicSettings = () => ({
 });
 export type Settings = ReturnType<typeof publicSettings>;
 
+/** The judges' link. Off unless JUDGE_CODE is set. It lets IRIS read computer-generated clips before we have approval. */
+export const isJudge = (code: unknown) => { const want = process.env.JUDGE_CODE?.trim(); return !!want && want.length >= 8 && typeof code === "string" && sha256(code) === sha256(want); };
+
 /** Limits per address are loose: several judges may share one office. The daily limit protects the credit. */
-const LIMITS = { ask: [120, 3000], live: [40, 300], file: [20, 150], wait: [20, 200], review: [300, 5000] } as const;
+const LIMITS = { ask: [120, 3000], live: [30, 80], file: [30, 80], wait: [20, 200], review: [300, 5000] } as const;
 export class LimitError extends Error {}
 export async function limit(req: Request, what: keyof typeof LIMITS) {
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();

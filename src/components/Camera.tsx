@@ -1,15 +1,15 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import fixDuration from "fix-webm-duration";
-import { getSecret, openLive, readFileWay, type LiveSession, type Reading } from "@/lib/live.ts";
+import { getSecret, LIVE_MODEL, openLive, readFileWay, visitor, type LiveSession, type Reading } from "@/lib/live.ts";
 import { CONSENT_VERSION } from "@/lib/gate.ts";
 
-const MAX = 20;
+const MAX = 20, IDLE = 25_000;
 type Step = "agree" | "opening" | "ready" | "count" | "signing" | "reading" | "trouble";
 
 export function Camera({ onRead, onCancel, onType }: { onRead: (r: Reading) => void; onCancel: () => void; onType: () => void }) {
   const [step, setStep] = useState<Step>("agree"), [yes, setYes] = useState(false), [n, setN] = useState(3), [left, setLeft] = useState(MAX), [text, setText] = useState(""), [msg, setMsg] = useState("");
-  const view = useRef<HTMLVideoElement>(null), stream = useRef<MediaStream | null>(null), live = useRef<LiveSession | null>(null), liveOk = useRef(false), rec = useRef<{ r: MediaRecorder; parts: Blob[]; t0: number } | null>(null), gone = useRef(false), stopping = useRef(false);
+  const view = useRef<HTMLVideoElement>(null), stream = useRef<MediaStream | null>(null), live = useRef<LiveSession | null>(null), liveOk = useRef(false), started = useRef(false), rec = useRef<{ r: MediaRecorder; parts: Blob[]; t0: number } | null>(null), gone = useRef(false), stopping = useRef(false);
 
   const closeAll = useCallback(() => { live.current?.close(); live.current = null; stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; }, []);
   useEffect(() => { gone.current = false; return () => { gone.current = true; closeAll(); }; }, [closeAll]);
@@ -18,15 +18,17 @@ export function Camera({ onRead, onCancel, onType }: { onRead: (r: Reading) => v
   const connect = async () => {
     liveOk.current = false; live.current?.close(); live.current = null;
     try {
-      const { secret, iceServers } = await getSecret({ consent: CONSENT_VERSION });
+      const { secret, iceServers } = await getSecret({});
       if (gone.current || !stream.current) return;
       const s = await openLive({ video: stream.current.getVideoTracks()[0], secret, iceServers, onText: setText });
       if (gone.current) return s.close();
-      live.current = s; await s.admitted; liveOk.current = true;
+      live.current = s; await s.admitted; if (live.current === s) liveOk.current = true;
     } catch { liveOk.current = false; /* the recording goes the slower way */ }
   };
+  // Only two lines may be open at once, so someone who is not ready yet gives theirs back.
+  useEffect(() => { if (step !== "ready") return; const t = setTimeout(() => { live.current?.close(); live.current = null; liveOk.current = false; }, IDLE); return () => clearTimeout(t); }, [step]);
   const open = async () => {
-    setStep("opening");
+    visitor.agreed = CONSENT_VERSION; setStep("opening");
     try { stream.current = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: "user" } }); }
     catch { setMsg("We can't use your camera. Allow it in your browser, or type your question."); return setStep("trouble"); }
     if (gone.current) return closeAll();
@@ -40,9 +42,12 @@ export function Camera({ onRead, onCancel, onType }: { onRead: (r: Reading) => v
     const type = ["video/mp4;codecs=avc1.42E01E", "video/webm;codecs=vp9", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
     const r = new MediaRecorder(stream.current!, { mimeType: type, videoBitsPerSecond: 1_300_000 }), parts: Blob[] = [];
     r.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); }; r.start(); rec.current = { r, parts, t0: performance.now() };
-    if (liveOk.current) try { live.current!.start(); } catch { liveOk.current = false; }
+    // A line that opens after this moment has missed the first signs, so it is not used.
+    started.current = false; if (liveOk.current) try { live.current!.start(); started.current = true; } catch { /* slower way */ }
     setLeft(MAX); setStep("signing");
   }
+  /** Nothing is sent. The recording is thrown away. */
+  function cancel() { gone.current = true; stopping.current = true; rec.current = null; closeAll(); onCancel(); }
   async function finish() {
     if (stopping.current || !rec.current) return; stopping.current = true; setStep("reading"); setMsg("IRIS is reading your signing…");
     const { r, parts, t0 } = rec.current, ms = performance.now() - t0;
@@ -50,13 +55,13 @@ export function Camera({ onRead, onCancel, onType }: { onRead: (r: Reading) => v
     const video = await file;
     try {
       let got: Reading | undefined;
-      if (liveOk.current) try { got = await live.current!.stop(); } catch { /* slower way below */ }
+      if (started.current && live.current) try { got = { ...(await live.current.stop()), model: LIVE_MODEL }; } catch { /* slower way below */ }
       closeAll();
       if (!got?.final && !got?.quick) {
         setMsg("The live line is busy, so your video is going the slower way. About 15 to 30 seconds. You don't need to sign again.");
         // Browsers leave the length out of WebM recordings, and Sign-Speak refuses those.
         const fixed = video.type.includes("webm") ? await fixDuration(video, ms, { logger: false }) : video;
-        got = await readFileWay({ video: fixed, consent: CONSENT_VERSION }, () => !gone.current);
+        got = await readFileWay({ video: fixed }, () => !gone.current);
       }
       if (gone.current) return;
       if (!got.final && !got.quick) { setMsg("IRIS could not read that. Try more light, and keep your hands in the picture."); return setStep("trouble"); }
@@ -65,7 +70,11 @@ export function Camera({ onRead, onCancel, onType }: { onRead: (r: Reading) => v
   }
   useEffect(() => {
     if (step !== "signing") return;
-    const key = (e: KeyboardEvent) => { if (e.key === " " || e.key === "Enter" || e.key === "Escape") { e.preventDefault(); void finish(); } };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); return cancel(); }
+      if ((e.target as HTMLElement).closest?.("button, a")) return; // the button in focus does its own job: Cancel must cancel
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); void finish(); }
+    };
     addEventListener("keydown", key); return () => removeEventListener("keydown", key);
   });
 
@@ -94,11 +103,11 @@ export function Camera({ onRead, onCancel, onType }: { onRead: (r: Reading) => v
       </button>
       <p className="live" aria-live="polite">{step === "opening" ? "Opening your camera…" : step === "reading" ? msg : step === "count" ? `Starting in ${n}…` : step === "signing" ? text || `${left} seconds left` : "Head to hips in the picture, elbows too. Light in front of you."}</p>
       <div className="row">
-        {step === "ready" && <button className="btn yellow" onClick={() => { setN(3); setStep("count"); }}>Start signing</button>}
+        {step === "ready" && <button className="btn yellow" onClick={() => { if (!live.current) void connect(); setN(3); setStep("count"); }}>Start signing</button>}
         {step === "signing" && <button className="btn yellow" onClick={finish}>Done</button>}
-        <button className="btn link" onClick={onCancel}>Cancel</button>
+        <button className="btn link" onClick={cancel}>Cancel</button>
       </div>
-      {step === "signing" && <p className="small">Click anywhere on the picture, or press space, when you finish.</p>}
+      {step === "signing" && <p className="small">Click anywhere on the picture, or press space, when you finish. Escape cancels, and nothing is sent.</p>}
     </section>
   );
 }

@@ -12,7 +12,9 @@ export type Person = {
   /** sha256 of the private link token. */
   tokenHash?: string;
   consentDate?: string;
-  /** Not a person: a drawn placeholder or a computer-generated signer. */
+  /** We paid them. Only then does the app say so. */
+  paid?: boolean;
+  /** Not a person. "placeholder" is only in old data and is never shown. */
   notAPerson?: "placeholder" | "generated";
 };
 
@@ -68,17 +70,22 @@ export type Review = {
 
 export type PublicClip = {
   id: string; name: string; about: string; english: string; words?: string; seconds: number;
-  label?: "placeholder" | "generated";
+  label?: "generated";
   iris?: { text: string; at: string; model: string; was?: Review["irisWas"] };
+  /** IRIS may read this clip now. "file" means our server sends it, so the browser never gets a pass. */
   canReadLive: boolean;
+  way?: "live" | "file";
 };
-export type PublicQuestion = { id: string; text: string; source: Question["source"]; clip?: PublicClip; answers: PublicClip[] };
+export type PublicQuestion = { id: string; text: string; source: Question["source"]; clip?: PublicClip; answers: PublicClip[]; published: Published[] };
+/** Signed help somebody else already put online. We link to it in our own words. It is never one of our answers, and never goes to Sign-Speak. */
+export type Published = { id: string; title: string; publisher: string; presenter: string; url: string; covers: string; not: string };
 export type PublicLibrary = {
   questions: PublicQuestion[];
   /** Signed questions kept only to ask with, for people who can't or won't use a camera. */
   asks: PublicClip[];
   howto?: PublicClip;
   journey: (Omit<Journey, "verdictClipId"> & { verdict?: PublicClip }) | null;
+  /** People with at least one approved answer. */
   people: number;
-  samplesOnly: boolean;
+  allPaid: boolean;
 };

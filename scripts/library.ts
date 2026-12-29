@@ -1,7 +1,6 @@
 /**
  * Loads people, clips and questions. Works on ./data, or online when the storage keys are in .env.local.
- *   npm run library -- samples                                   empty seats, for before anyone has said yes
- *   npm run library -- person ana "Ana" "Deaf, works in design" 2026-12-29     prints her private link once
+ *   npm run library -- person ana "Ana" "Deaf, works in design" 2026-12-29 paid     prints her private link once. Say "paid" only if you paid
  *   npm run library -- answer ana lunch video.mp4                add an answer (always kept away from Sign-Speak)
  *   npm run library -- import ana folder A                       every clip in a folder, named as in SIGNER-GUIDE.md: 1q.mp4, 1a.mp4 ... howto.mp4. A or B is for the questions
  *   npm run library -- question ana ana-q1 video.mp4 A           a real question. A = may go to Sign-Speak, B = never
@@ -26,7 +25,7 @@ import path from "node:path";
 import list from "../content/questions.json";
 import { approvalHash, isApproved, sha256 } from "../src/lib/approval.ts";
 import { clipBytes, isUrl, mediaPath } from "../src/lib/clips.ts";
-import { clipMayBeRead, switches } from "../src/lib/gate.ts";
+import { switches, weMayRead } from "../src/lib/gate.ts";
 import { getGeneration, getReading, startGeneration, startReading, type Job } from "../src/lib/signspeak.ts";
 import { DATA, getHidden, getLibrary, getReviews, saveLibrary, store, type Waiting } from "../src/lib/store.ts";
 import type { Clip, ClipKind, Consent, Library, Person } from "../src/lib/types.ts";
@@ -37,6 +36,10 @@ const site = process.env.SITE_URL || "http://localhost:3210";
 const need = (v: string | undefined, what: string) => { if (!v) throw new Error(`Missing: ${what}`); return v; };
 const before = await getLibrary(), lib: Library = structuredClone(before);
 for (const q of list) if (!lib.questions.some((x) => x.id === q.id)) lib.questions.push({ id: q.id, text: q.text, source: "list" });
+
+// Older versions drew grey "sample" people. They are gone, and so are their files at the next save.
+const fake = new Set(lib.people.filter((p) => p.notAPerson === "placeholder").map((p) => p.id));
+if (fake.size) { const out = new Set(lib.clips.filter((c) => fake.has(c.personId)).map((c) => c.id)); lib.people = lib.people.filter((p) => !fake.has(p.id)); lib.clips = lib.clips.filter((c) => !out.has(c.id)); lib.answers = lib.answers.filter((x) => !out.has(x.clipId)); for (const q of lib.questions) if (q.clipId && out.has(q.clipId)) delete q.clipId; }
 
 const put = async (file: string, type: string) => {
   if (!process.env.BLOB_READ_WRITE_TOKEN?.trim()) return path.basename(file);
@@ -91,24 +94,12 @@ async function generate(text: string, id: string): Promise<Clip> {
 }
 
 switch (cmd) {
-  case "samples": {
-    if (lib.people.some((p) => !p.notAPerson)) throw new Error("Real people are loaded. Samples are only for an empty library.");
-    if (!existsSync(mediaPath("sample-1.mp4"))) throw new Error("Run: npm run samples");
-    lib.people = [1, 2, 3].map((n): Person => ({ id: `sample-${n}`, name: `Sample seat ${n}`, about: "Nobody yet", notAPerson: "placeholder" }));
-    lib.clips = []; lib.answers = []; lib.journey = null; lib.questions = lib.questions.filter((q) => q.source === "list");
-    const files: Record<string, [string, string]> = {};
-    for (const n of [1, 2, 3]) files[n] = [await put(mediaPath(`sample-${n}.mp4`), "video/mp4"), await put(mediaPath(`sample-${n}.jpg`), "image/jpeg")];
-    const add = async (id: string, n: number, kind: ClipKind, english: string) => { const c: Clip = { id, personId: `sample-${n}`, kind, src: files[n][0], poster: files[n][1], sha: `sample-${n}`, seconds: 6, consent: "B", drafts: [] }; lib.clips.push(c); await autoApprove(c, english); return c; };
-    for (const [i, id] of ["ask-interpreter", "group-talk", "day-one"].entries()) { const c = await add(`sample-q-${id}`, i + 1, "question", lib.questions.find((q) => q.id === id)!.text); lib.questions.find((q) => q.id === id)!.clipId = c.id; }
-    for (const q of lib.questions) for (const n of [1, 2]) { const c = await add(`sample-a-${q.id}-${n}`, n, "answer", "This is a sample answer. A Deaf signer’s own answer will play here."); answer(q.id, c.id); }
-    break;
-  }
   case "person": {
-    const [id, name, about, date] = a, token = randomBytes(24).toString("base64url");
-    lib.people = lib.people.filter((p) => p.notAPerson !== "placeholder" && p.id !== id); // the first real person clears the empty seats
+    const [id, name, about, date, paid] = a, token = randomBytes(24).toString("base64url");
+    lib.people = lib.people.filter((p) => p.id !== id);
     lib.clips = lib.clips.filter((c) => lib.people.some((p) => p.id === c.personId) || c.personId === id);
     lib.answers = lib.answers.filter((x) => lib.clips.some((c) => c.id === x.clipId)); for (const q of lib.questions) if (q.clipId && !lib.clips.some((c) => c.id === q.clipId)) delete q.clipId;
-    lib.people.push({ id: need(id, "id"), name: need(name, "name"), about: need(about, "how they describe themselves"), consentDate: need(date, "date of written consent"), tokenHash: sha256(token) });
+    lib.people.push({ id: need(id, "id"), name: need(name, "name"), about: need(about, "how they describe themselves"), consentDate: need(date, "date of written consent"), tokenHash: sha256(token), paid: paid === "paid" || undefined });
     console.log(`Private link for ${name}. Send it only to them. It is not stored anywhere:\n${site}/review/${token}`);
     break;
   }
@@ -158,11 +149,11 @@ switch (cmd) {
       const id = `ask-${sha256(text).slice(0, 8)}`; if (!lib.clips.some((c) => c.id === id)) { await generate(text, id); await saveLibrary(lib); console.log("made", text); }
     }
     // Never over a real person's clip.
-    for (const q of lib.questions) if (q.source === "list" && (!q.clipId || lib.people.find((p) => p.id === lib.clips.find((c) => c.id === q.clipId)?.personId)?.notAPerson === "placeholder")) { q.clipId = (await generate(q.text, `generated-${q.id}`)).id; await saveLibrary(lib); console.log("made", q.text); }
+    for (const q of lib.questions) if (q.source === "list" && (!q.clipId)) { q.clipId = (await generate(q.text, `generated-${q.id}`)).id; await saveLibrary(lib); console.log("made", q.text); }
     break;
   }
   case "read": {
-    const s = switches(), todo = lib.clips.filter((c) => c.kind === "question" && !c.drafts.length && clipMayBeRead(s, c, lib.people.find((p) => p.id === c.personId)!));
+    const s = switches(), todo = lib.clips.filter((c) => c.kind === "question" && !c.drafts.length && weMayRead(s, c, lib.people.find((p) => p.id === c.personId)!));
     console.log(`${todo.length} clips to read`);
     await Promise.all(todo.map(async (c) => { const t0 = Date.now(), j = await wait(await startReading(await clipBytes(c), "video/mp4", randomUUID(), "iris.5.gaze"), getReading); c.drafts.push({ text: j.text ?? "", model: j.model, at: new Date().toISOString(), source: "file" }); console.log(`${c.id}  ${((Date.now() - t0) / 1000).toFixed(0)}s  "${j.text}"`); }));
     break;
@@ -188,7 +179,7 @@ switch (cmd) {
     console.log(`questions with answers: ${new Set(lib.answers.map((x) => x.questionId)).size} of ${lib.questions.length}`);
     break;
   }
-  default: console.log("Commands: samples, person, import, answer, question, sign-list, howto, journey, generated, ask, ask-clip, generated-set, read, remove, forget, hide, show, waiting, answered, status"); process.exit(1);
+  default: console.log("Commands: person, import, answer, question, sign-list, howto, journey, generated, ask, ask-clip, generated-set, read, remove, forget, hide, show, waiting, answered, status"); process.exit(1);
 }
 if (!["status", "waiting", "hide", "show"].includes(cmd)) { await saveLibrary(lib); await deleteUnused(); }
 console.log("done");

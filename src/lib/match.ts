@@ -2,11 +2,12 @@ import type { PublicLibrary } from "./types.ts";
 
 export type Fit = "direct" | "related";
 export type Suggestion = { questionId: string; fit: Fit };
-export type Candidate = { id: string; text: string; answers: string[]; words?: string };
-export type MatchResult = { status: "found" | "none" | "failed"; suggestions: Suggestion[]; by: "ai" | "words" };
+export type Candidate = { id: string; text: string; answers: string[]; notes?: string[]; words?: string };
+export type MatchResult = { status: "found" | "none" | "failed"; suggestions: Suggestion[]; by: "ai" | "words"; /** The AI broke, so only the simple search was used. */ fallback?: true };
 
 export const candidates = (lib: PublicLibrary, words: Record<string, string> = {}): Candidate[] =>
-  lib.questions.filter((q) => q.answers.length).map((q) => ({ id: q.id, text: q.text, answers: q.answers.map((a) => a.english), words: words[q.id] }));
+  // Every question has a seat, so every question can be found. An empty seat is an honest place to end.
+  lib.questions.map((q) => ({ id: q.id, text: q.text, answers: q.answers.map((a) => a.english), notes: q.published.map((p) => p.covers), words: words[q.id] }));
 
 const STOP = new Set("a an and any are ask be can could did do does for from had has have how i if im in is it me my of on or should that the their them there they this to was we what when where which who why will with would you your about am not dont doesnt want need".split(" "));
 const stem = (w: string) => (w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(ing|ers|er|ed|es|s)$/, "") : w.replace(/s$/, ""));
@@ -45,8 +46,8 @@ export function checkResults(raw: unknown, cands: Candidate[]): Suggestion[] {
   const ok = list.flatMap((r: { question_id?: unknown; fit?: unknown; quote?: unknown }): Suggestion[] => {
     const c = cands.find((x) => x.id === r?.question_id);
     const quote = typeof r?.quote === "string" ? norm(r.quote) : "";
-    if (!c || seen.has(c.id) || (r.fit !== "direct" && r.fit !== "related") || quote.length < 3) return [];
-    if (![c.text, ...c.answers].some((t) => norm(t).includes(quote))) return [];
+    if (!c || seen.has(c.id) || (r.fit !== "direct" && r.fit !== "related") || quote.split(" ").length < 2 || !tokens(quote).length) return [];
+    if (![c.text, ...c.answers, ...(c.notes ?? [])].some((t) => norm(t).includes(quote))) return [];
     seen.add(c.id);
     return [{ questionId: c.id, fit: r.fit }];
   });
@@ -67,7 +68,7 @@ export async function match(texts: string[], cands: Candidate[], ai?: AiCall): P
     return withExact({ status: suggestions.length ? "found" : "none", suggestions, by: "ai" }, same);
   } catch {
     const w = withExact(matchWords(clean, cands), same);
-    return w.status === "found" ? w : { ...w, status: "failed" };
+    return w.status === "found" ? { ...w, fallback: true } : { ...w, status: "failed", fallback: true };
   }
 }
 function withExact(r: MatchResult, same?: Candidate): MatchResult {

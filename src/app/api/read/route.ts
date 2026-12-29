@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { clipBytes, findShown } from "@/lib/clips.ts";
 import { assertMayCall, switches } from "@/lib/gate.ts";
-import { handle, json, limit, sameSite } from "@/lib/server.ts";
+import { handle, isJudge, json, limit, sameSite } from "@/lib/server.ts";
 import { startReading } from "@/lib/signspeak.ts";
 
 export const maxDuration = 30;
@@ -14,10 +14,10 @@ export const POST = (req: Request) => handle(async () => {
   if (id) {
     const f = await findShown(id);
     if (!f) return json({ error: "That clip is not available." }, 404);
-    assertMayCall(switches(), f); await limit(req, "file");
+    assertMayCall(switches(), { ...f, judge: isJudge(req.headers.get("x-judge")), consent: req.headers.get("x-consent") }); await limit(req, "file");
     return json({ id: (await startReading(await clipBytes(f.clip), "video/mp4", randomUUID())).id });
   }
-  assertMayCall(switches(), { camera: true, consent: req.headers.get("x-consent") ?? undefined });
+  assertMayCall(switches(), { camera: true, consent: req.headers.get("x-consent") });
   const mime = (req.headers.get("content-type") ?? "").split(";")[0];
   if (mime !== "video/webm" && mime !== "video/mp4") return json({ error: "That is not a video we can read." }, 415);
   if (Number(req.headers.get("content-length") ?? 0) > MAX) return json({ error: "That video is too long. Try a shorter question." }, 413);

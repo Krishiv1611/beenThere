@@ -1,22 +1,24 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Reading } from "@/lib/live.ts";
-import type { MatchResult } from "@/lib/match.ts";
+import { visitor, type Reading } from "@/lib/live.ts";
+import { matchWords, type MatchResult } from "@/lib/match.ts";
 import type { Settings } from "@/lib/server.ts";
 import type { PublicLibrary, PublicQuestion } from "@/lib/types.ts";
 import { Camera } from "./Camera.tsx";
 import { JourneyView } from "./Journey.tsx";
-import { Player } from "./Player.tsx";
-import { AskWithRecorded, WhatIrisRead } from "./Iris.tsx";
-import { EmptySeat, Help, NotAPerson, Video, media, when } from "./parts.tsx";
+import { AskWithRecorded } from "./Iris.tsx";
+import { kindOf, seatsOf } from "@/lib/seats.ts";
+import { Seat, SeatCard, SeatMap } from "./Seats.tsx";
+import { EmptySeat, Help, NotAPerson, Video, media } from "./parts.tsx";
 
-/** saved = the time of a stored IRIS reading, when it was not read just now. */
-type Asked = { texts: string[]; signed: boolean; saved?: string };
+/** receipt = how IRIS read it: live or saved, how long, which model. */
+type Asked = { texts: string[]; signed: boolean; receipt?: string };
 type View =
-  | { at: "home" | "camera" | "howto" | "recorded" } | { at: "type"; text: string } | ({ at: "searching" | "none" | "failed" } & Asked)
+  | { at: "home" | "camera" | "howto" } | { at: "recorded"; start?: string } | { at: "type"; text: string } | ({ at: "searching" | "none" | "failed" } & Asked)
   | ({ at: "choose"; result: MatchResult } & Asked) | { at: "answers"; id: string };
 
-export function App({ library, settings }: { library: PublicLibrary; settings: Settings }) {
+export function App({ library, settings, judge = "", searched }: { library: PublicLibrary; settings: Settings; judge?: string; searched: boolean }) {
+  useEffect(() => { visitor.judge = judge; }, [judge]);
   const [view, setView] = useState<View>({ at: "home" }), main = useRef<HTMLElement>(null), first = useRef(true), run = useRef(0);
   const go = useCallback((v: View) => { if (v.at !== "home" && history.state?.bt !== true) history.pushState({ bt: true }, ""); setView(v); }, []);
   const home = () => (history.state?.bt === true ? history.back() : setView({ at: "home" }));
@@ -35,14 +37,14 @@ export function App({ library, settings }: { library: PublicLibrary; settings: S
     } catch { next = { at: "failed", ...asked }; }
     if (me === run.current) setView(next);
   };
-  const read = (r: Reading, saved?: string) => search({ texts: [...new Set([r.final, r.quick].map((t) => t.trim()).filter(Boolean))], signed: true, saved });
+  const read = (r: Reading, receipt = r.model ? `Read just now, by ${r.model}` : undefined) => search({ texts: [...new Set([r.final, r.quick].map((t) => t.trim()).filter(Boolean))], signed: true, receipt });
 
-  // Real people first, then computer-generated clips, then empty seats.
-  const rank = (q: PublicQuestion) => ["generated", "placeholder"].indexOf(q.clip!.label ?? "") + 1;
-  const faces = library.questions.filter((q) => q.clip && q.answers.length).sort((a, b) => rank(a) - rank(b)), star = faces.find((q) => rank(q) === 0 && q.answers.some((a) => !a.label));
-  const cards = faces.filter((q) => q !== star).slice(0, 3), listed = library.questions.filter((q) => q.source === "list");
-  const irisClips = [...library.asks, ...library.questions.flatMap((q) => q.clip ?? [])].filter((c) => c.iris?.text || c.canReadLive);
-  const heard = (v: Asked) => <p className="heard">{v.saved ? `IRIS read this, saved ${when(v.saved)}` : v.signed ? "IRIS read" : "You asked"}: <b>“{v.texts[0]}”</b> <button className="btn link" onClick={() => go({ at: "type", text: v.texts[0] })}>{v.signed ? "Fix the words" : "Change"}</button></p>;
+  const seats = seatsOf(library), real = library.questions.filter((q) => q.source === "real" && q.answers.length), star = [...real, ...seats].find((q) => q.answers.length);
+  const signed = [...library.asks, ...library.questions.flatMap((q) => q.clip ?? [])].filter((c) => c.iris?.text || c.canReadLive);
+  // The one-button tour starts with a question that has somewhere good to go: a person first, then signed help elsewhere.
+  const leadsTo = (text: string) => { const id = matchWords([text], library.questions.map((q) => ({ id: q.id, text: q.text, answers: [] }))).suggestions[0]?.questionId, q = id && find(id); return q ? ["recorded", "online", "empty"].indexOf(kindOf(q)) : 3; };
+  const tour = [...signed].sort((a, b) => leadsTo(a.iris?.text || a.english) - leadsTo(b.iris?.text || b.english))[0];
+  const heard = (v: Asked) => <div className="heard"><p>{v.signed ? "IRIS read" : "You asked"}: <b>“{v.texts[0]}”</b> <button className="btn link" onClick={() => go({ at: "type", text: v.texts[0] })}>{v.signed ? "Fix the words" : "Change"}</button></p>{v.receipt && <p className="receipt">{v.receipt}</p>}</div>;
 
   return (<>
     <a className="skip" href="#main">Skip to the main part</a>
@@ -50,37 +52,34 @@ export function App({ library, settings }: { library: PublicLibrary; settings: S
     <main id="main" ref={main} data-view={view.at}>
       {view.at === "home" && <>
         <section className="hero"><div>
-          <h1 tabIndex={-1}>Sign your question. <em>Someone who&apos;s been there signs back.</em></h1>
-          <p className="lead">For your first week at a college or job where nobody signs.</p>
+          <h1 tabIndex={-1}>{library.people ? <>Sign your question. <em>Someone who&apos;s been there signs back.</em></> : <>Twelve questions from a first week. <em>Who&apos;s been there?</em></>}</h1>
+          <p className="lead">{library.people ? "For your first week at a college or job where nobody signs." : "At a college or job where nobody signs. See who has answered in ASL, and which seats are still empty."}</p>
           <div className="row">
             {settings.camera && <button className="btn yellow big" onClick={() => go({ at: "camera" })}>Sign your question</button>}
-            {irisClips.length > 0 && <button className={`btn big ${settings.camera ? "line" : "yellow"}`} onClick={() => go({ at: "recorded" })}>Ask with a recorded question</button>}
-            <button className={`btn big ${settings.camera || irisClips.length ? "line" : "yellow"}`} onClick={() => go({ at: "type", text: "" })}>Type your question</button>
+            {tour && <button className={`btn big ${settings.camera ? "line" : "yellow"}`} onClick={() => go({ at: "recorded", start: tour.id })}>Watch a question find its answer</button>}
+            <button className={`btn big ${settings.camera || tour ? "line" : "yellow"}`} onClick={() => go({ at: "type", text: "" })}>Type your question</button>
             {library.howto && <button className="btn line big" onClick={() => go({ at: "howto" })}>How it works, in ASL</button>}
           </div>
-          {!settings.camera && <p className="small">Signing to the camera is off for now. We are waiting for Sign-Speak to approve this app in writing.</p>}
-          </div>{star ? <button className="card star" onClick={() => go({ at: "answers", id: star.id })}><img src={media(star.clip!, true)} alt="" /><span className="card-text"><b>{star.text}</b><span>Asked by {star.clip!.name}</span></span></button> : <EmptySeat>This seat is for someone who&apos;s been there.</EmptySeat>}
+          </div>{star ? <button className="card star" onClick={() => go({ at: "answers", id: star.id })}><img src={media(star.answers[0], true)} alt="" /><span className="card-text"><b>{star.text}</b><span>{star.answers[0].name} answers</span></span></button> : <SeatMap library={library} />}
         </section>
-        {library.samplesOnly && <p className="notice"><b>These seats are empty.</b> No Deaf signer has answered yet. The clips below are samples that show how it works.</p>}
-        {cards.length > 0 && <section aria-label="Questions" className={`cards ${library.samplesOnly ? "low" : ""}`} data-n={cards.length}>{cards.map((q) => (
-          <button key={q.id} className="card" onClick={() => go({ at: "answers", id: q.id })}><img src={media(q.clip!, true)} alt="" /><span className="card-text"><b>{q.text}</b><span>{q.clip!.label ? <NotAPerson clip={q.clip} /> : `Asked by ${q.clip!.name}`}</span></span></button>))}
-        </section>}
-        <section className="list"><h2>Questions people ask in a first week</h2><ul>{listed.map((q) => (
-          <li key={q.id}><button onClick={() => (q.answers.length ? go({ at: "answers", id: q.id }) : go({ at: "none", texts: [q.text], signed: false }))}><span>{q.text}</span><span className="count">{q.answers.length === 0 ? "No answer yet" : q.answers.every((x) => x.label) ? "Sample only" : q.answers.length === 1 ? "1 answer" : `${q.answers.length} answers`}</span></button></li>))}</ul></section>
         <JourneyView library={library} onPlay={(id) => go({ at: "answers", id })} />
-        {irisClips.length > 0 && <section className="iris-wrap"><h2>IRIS drafts. The signer decides.</h2><p>Sign-Speak&apos;s IRIS turns a signed question into words, so it can find a signed answer. It makes mistakes, so we show them.</p>{irisClips.slice(0, 3).map((c) => <WhatIrisRead key={c.id} clip={c} />)}</section>}
+        <section className="seats"><h2>{star ? "Twelve questions people ask in a first week" : "Pick a seat"}</h2>{star && <SeatMap library={library} />}
+          <ul>{seats.map((q) => <li key={q.id}><SeatCard q={q} onOpen={() => go({ at: "answers", id: q.id })} /></li>)}</ul>
+          {!library.people && <p>Have you been the only signer at a college or a job? One short answer fills a seat.</p>}</section>
       </>}
       {view.at === "camera" && <Camera onRead={read} onCancel={home} onType={() => go({ at: "type", text: "" })} />}
-      {view.at === "recorded" && <AskWithRecorded clips={irisClips.slice(0, 6)} onRead={read} onBack={home} />}
+      {view.at === "recorded" && <AskWithRecorded key={view.start ?? "all"} clips={signed.slice(0, 9)} start={view.start} onRead={read} onBack={home} />}
       {view.at === "howto" && library.howto && <section className="panel"><h1 tabIndex={-1}>How it works</h1><Video clip={library.howto} label={library.howto.english} controls autoPlay /><p className="english">{library.howto.english}</p><button className="btn yellow" onClick={home}>Back</button></section>}
       {view.at === "type" && <TypeIt start={view.text} onAsk={(t) => search({ texts: [t], signed: false })} onBack={home} />}
       {view.at === "searching" && <section className="searching"><h1 tabIndex={-1}>Looking for someone who&apos;s been there</h1>{heard(view)}<div className="crowd" aria-hidden="true">{[0, 1, 2, 3, 4].map((n) => <EmptySeat key={n} />)}</div></section>}
-      {view.at === "choose" && <Choose view={view} find={find} heard={heard(view)} onPick={(id) => go({ at: "answers", id })} onNone={() => go({ at: "none", texts: view.texts, signed: view.signed, saved: view.saved })} />}
-      {view.at === "answers" && find(view.id) && <section className="answers"><h1 tabIndex={-1} className="sr">Answers</h1><Player key={view.id} question={find(view.id)!} /><div className="row"><button className="btn line" onClick={home}>Ask something else</button></div></section>}
+      {view.at === "choose" && <Choose view={view} find={find} heard={heard(view)} onPick={(id) => go({ at: "answers", id })} onNone={() => go({ at: "none", texts: view.texts, signed: view.signed, receipt: view.receipt })} />}
+      {view.at === "answers" && find(view.id) && <Seat key={view.id} q={find(view.id)!} searched={searched} onBack={home} />}
       {view.at === "none" && <Nobody texts={view.texts} heard={heard(view)} duty={settings.duty} travelled={!!library.journey?.answeredAt} onBack={home}><JourneyView library={library} onPlay={(id) => go({ at: "answers", id })} /></Nobody>}
-      {view.at === "failed" && <section className="panel"><h1 tabIndex={-1}>Search failed</h1>{heard(view)}<p>This is a problem on our side. It does not mean nobody has answered.</p><div className="row"><button className="btn yellow" onClick={() => search({ texts: view.texts, signed: view.signed, saved: view.saved })}>Try again</button><button className="btn line" onClick={home}>See all questions</button></div></section>}
+      {view.at === "failed" && <section className="panel"><h1 tabIndex={-1}>Is it one of these?</h1>{heard(view)}<p>Our main search is not answering, and the simple one found nothing close. That does not mean nobody has answered.</p>
+        <ul className="pick">{seats.map((q) => <li key={q.id}><button className="btn link" onClick={() => go({ at: "answers", id: q.id })}>{q.text}</button></li>)}</ul>
+        <div className="row"><button className="btn yellow" onClick={() => search({ texts: view.texts, signed: view.signed, receipt: view.receipt })}>Try the search again</button><button className="btn line" onClick={home}>Back</button></div></section>}
     </main>
-    <footer><p>Built by hearing people who don&apos;t sign. {library.people ? `${library.people === 1 ? "One paid Deaf signer" : `${library.people} paid Deaf signers`} approved each of their own clips and its English. Computer-generated clips are labelled.` : "No Deaf person has tested this yet."}</p>
+    <footer><p>Built by hearing people who don&apos;t sign. {library.people ? `${library.people === 1 ? "One Deaf signer" : `${library.people} Deaf signers`}${library.allPaid ? ", paid for their time," : ""} approved each of their own clips and its English. ` : "No Deaf person has recorded an answer for this or tested it yet. "}{signed.some((c) => c.label) && "Computer-generated signers are labelled. They only ask, never answer. "}{!settings.camera && "Signing to the camera opens when Sign-Speak approves this app in writing."}</p>
       <p><a href="/proof">How it was made and tested</a> <a href="https://www.sign-speak.com/legal/customer" target="_blank" rel="noreferrer">Sign-Speak&apos;s terms</a> <a href="https://www.sign-speak.com/legal/privacy" target="_blank" rel="noreferrer">Privacy</a></p></footer>
   </>);
 }
@@ -93,7 +92,7 @@ function TypeIt({ start, onAsk, onBack }: { start: string; onAsk: (t: string) =>
 /** You confirm by watching real signed questions, not by checking English. */
 function Choose({ view, find, heard, onPick, onNone }: { view: { result: MatchResult }; find: (id: string) => PublicQuestion | undefined; heard: React.ReactNode; onPick: (id: string) => void; onNone: () => void }) {
   const byWords = view.result.by === "words", near = !byWords && view.result.suggestions.every((s) => s.fit === "related"), qs = view.result.suggestions.flatMap((s) => find(s.questionId) ?? []);
-  return <section className="choose"><h1 tabIndex={-1}>{near ? "Nobody answered exactly that. Closest:" : byWords && view.result.suggestions.length > 1 ? "Did you mean one of these?" : "Did you mean this?"}</h1>{heard}
+  return <section className="choose"><h1 tabIndex={-1}>{near ? "Not quite the same, but close:" : byWords && view.result.suggestions.length > 1 ? "Did you mean one of these?" : "Did you mean this?"}</h1>{heard}{view.result.fallback && <p className="small">Our main search is not answering, so a simpler one chose these.</p>}
     <ul data-n={qs.length}>{qs.map((q) => <li key={q.id}>{q.clip ? <><Video clip={q.clip} label={`${q.clip.name} signs: ${q.text}`} controls loop /><NotAPerson clip={q.clip} /></> : <EmptySeat>Not signed yet</EmptySeat>}<p>{q.text}</p><button className="btn yellow" onClick={() => onPick(q.id)}>{near ? "Show me" : "Yes, this"}</button></li>)}</ul>
     <button className="btn line" onClick={onNone}>None of these</button></section>;
 }

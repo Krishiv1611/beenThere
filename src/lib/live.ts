@@ -1,5 +1,9 @@
 /** Browser side of a live Sign-Speak session (WebRTC). Two readings come back: a quick one while signing and a final one. */
-export type Reading = { quick: string; final: string };
+export type Reading = { quick: string; final: string; model?: string };
+/** What this visitor has agreed to, and their judges' code if they came with one. Kept in this tab only. */
+export const visitor = { judge: "", agreed: "" };
+const who = () => ({ "x-consent": visitor.agreed, "x-judge": visitor.judge });
+export const LIVE_MODEL = "iris.5.glance";
 type Ev = { type: string; text?: string; error?: { code?: string } };
 
 export type LiveSession = { start(): void; stop(): Promise<Reading>; close(): void; admitted: Promise<void> };
@@ -60,17 +64,17 @@ const post = async <T,>(url: string, init: RequestInit): Promise<T> => {
   const r = await fetch(url, { method: "POST", ...init }), b = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(b.error || "Something went wrong."); return b as T;
 };
-export const getSecret = (body: { clipId: string } | { consent: string }) =>
-  post<{ secret: string; iceServers: RTCIceServer[] }>("/api/live", { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export const getSecret = (body: { clipId?: string }) =>
+  post<{ secret: string; iceServers: RTCIceServer[] }>("/api/live", { headers: { "Content-Type": "application/json", ...who() }, body: JSON.stringify(body) });
 
 /** The slower way: hand over a file, then ask until it is ready. */
-export async function readFileWay(from: { clipId: string } | { video: Blob; consent: string }, alive = () => true): Promise<Reading> {
-  const { id } = "clipId" in from ? await post<{ id: string }>(`/api/read?clip=${encodeURIComponent(from.clipId)}`, {})
-    : await post<{ id: string }>("/api/read", { headers: { "Content-Type": from.video.type.split(";")[0], "x-consent": from.consent }, body: from.video });
+export async function readFileWay(from: { clipId: string } | { video: Blob }, alive = () => true): Promise<Reading> {
+  const { id } = "clipId" in from ? await post<{ id: string }>(`/api/read?clip=${encodeURIComponent(from.clipId)}`, { headers: who() })
+    : await post<{ id: string }>("/api/read", { headers: { "Content-Type": from.video.type.split(";")[0], ...who() }, body: from.video });
   for (let i = 0; i < 60 && alive(); i++) {
     await new Promise((r) => setTimeout(r, 1500));
     const j = await fetch(`/api/read/${id}`).then((r) => r.json());
-    if (j.status === "done") return { quick: "", final: j.text };
+    if (j.status === "done") return { quick: "", final: j.text, model: j.model };
     if (j.status !== "working") throw new Error(j.error || "IRIS could not read this video.");
   }
   throw new Error("This is taking too long.");

@@ -43,7 +43,7 @@ Live: our server gets a one-use secret from POST /realtime/client_secrets, and t
 
 Backup: if the live line is busy, the same recording goes to POST /sign/translations, so nobody signs twice. If IRIS is down, a saved reading is used and labelled with its date.
 
-No camera: "Ask with a recorded question" streams a stored signed clip through the same live path. Some are made with POST /sign/generations, always labelled. They only ask, never answer.
+No camera: "Watch a question find its answer" plays a stored signed clip and shows what IRIS read, live or saved, with its model and time. Some clips are made with POST /sign/generations, always labelled. They only ask, never answer.
 
 Every call passes one gate in our code (src/lib/gate.ts), which checks consent and your written approval. IRIS's reading is never shown as a person's words until they approve it. We publish what IRIS read beside what was signed, mistakes included.
 <!-- end -->
@@ -59,7 +59,7 @@ If Sign-Speak says no to publishing the mistakes (question 4 of the email), dele
 4. Tests: unit tests for the rules, and a real Chrome run with a fake camera and a stand-in for Sign-Speak. It covers the live path, the slower path, IRIS being down, consent, approval, phone size and accessibility rules (WCAG 2.2 AA, checked by axe).
 5. API usage: our calls to client_secrets, translations and generations are under the account [email you registered with].
 
-To see IRIS work without signing: open the app, press "Ask with a recorded question", then "Ask this".
+To see IRIS work without signing: open [judges' link], press "Watch a question find its answer", tick the box, press "Ask this".
 <!-- end -->
 
 ## Product feedback

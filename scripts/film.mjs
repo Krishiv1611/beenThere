@@ -16,13 +16,15 @@ cdp.on("Page.screencastFrame", ({ data, sessionId, metadata }) => { const f = pa
 const now = () => Date.now() / 1000, caption = (text) => captions.push([text, now()]), hold = (s) => p.waitForTimeout(s * 1000);
 await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: W * SCALE, maxHeight: H * SCALE });
 caption("Most sign language apps put a hearing person on the other side."); await hold(3.5); caption("This one is for Deaf people answering each other."); await hold(3.5);
-await p.getByRole("button", { name: "Ask with a recorded question" }).click(); await p.waitForSelector(".recorded"); const first = p.locator(".recorded li").first(), made = (await first.locator(".tag").count()) > 0;
-caption(made ? "A signed question. This signer is computer-generated, and says so." : "A signed question."); await hold(3);
-await first.getByRole("button", { name: "Ask this" }).click(); caption("IRIS 5 reads the signing."); await p.waitForSelector(".choose:not(.recorded), .nobody");
+await p.getByRole("button", { name: "Watch a question find its answer" }).click(); await p.waitForSelector(".recorded"); const made = (await p.locator(".recorded .tag").count()) > 0, box = p.getByRole("checkbox");
+caption(made ? "A signed question. This signer is computer-generated, and says so." : "A signed question."); if (await box.count()) { await hold(2); await box.check(); await p.getByRole("button", { name: "Ask this" }).click(); }
+await p.waitForSelector(".choose:not(.recorded), .nobody"); const receipt = (await p.locator(".receipt").count()) ? await p.locator(".receipt").innerText() : "";
+caption(receipt ? `IRIS 5 read it. ${receipt}.` : "IRIS 5 read it."); await hold(3);
 if (await p.locator(".choose:not(.recorded)").count()) {
   caption("“Did you mean this?” You check by watching, not by reading English."); await hold(5);
-  await p.locator(".choose li button.yellow").first().click(); await p.waitForSelector(".stage[data-phase=play]");
-  caption(lib.samplesOnly ? "No Deaf signer has answered yet, so this seat is empty." : "A whole answer, from someone who’s been there."); await p.waitForSelector(".stage[data-phase=end]", { timeout: 90_000 }); await hold(1);
+  await p.locator(".choose li button.yellow").first().click(); await p.waitForSelector(".answers");
+  if (await p.locator(".stage").count()) { caption("A whole answer, from someone who’s been there."); await p.waitForSelector(".stage[data-phase=end]", { timeout: 90_000 }); await hold(1); }
+  else { caption((await p.locator(".elsewhere").count()) ? "Nobody has answered here yet. This is the nearest help we found in ASL." : "This seat is still empty, and it says so."); await hold(6); }
   await p.getByRole("button", { name: "Ask something else" }).click();
 } else { caption("No answer yet."); await hold(4); await p.getByRole("button", { name: "Ask something else" }).click(); }
 await p.getByRole("button", { name: "Type your question" }).click(); caption("You can type, too."); await p.keyboard.type("Can I bring my dog to work?", { delay: 60 }); await p.keyboard.press("Enter"); await p.waitForSelector(".nobody, .choose");
