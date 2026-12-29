@@ -1,3 +1,4 @@
+import college from "../../../content/college-check.json";
 import results from "../../../content/results.json";
 import { publicLibrary, publicSettings } from "@/lib/server.ts";
 export const dynamic = "force-dynamic";
@@ -6,7 +7,8 @@ export const metadata = { title: "Been There: for judges" };
 type Frozen = { date: string; rows: { question: string; kind: string; want: string[]; got: string[]; pass: boolean }[]; baseline: number };
 export default async function Proof() {
   const lib = await publicLibrary(), s = publicSettings(), frozen = results.frozen as Frozen | null;
-  const read = lib.questions.filter((q) => q.clip?.iris);
+  const seen = college.rows.filter((r) => r.found !== "not checked"), signed = seen.filter((r) => r.found === "yes");
+  const read = [...lib.asks, ...lib.questions.flatMap((q) => q.clip ?? [])].filter((c) => c.iris);
   return <>
     <header className="top"><a className="brand" href="/">Been There</a><nav><a href="/">Back to the app</a></nav></header>
     <main><section className="doc">
@@ -28,7 +30,7 @@ export default async function Proof() {
         <li>A signer approves each clip and its English. Changing either one cancels the approval.</li>
       </ul>
       <h2>What IRIS read from signed questions</h2>
-      {read.length ? <div className="table"><table><thead><tr><th>Signed by</th><th>Their own English</th><th>IRIS read</th><th>The signer says</th></tr></thead><tbody>{read.map((q) => <tr key={q.id}><td>{q.clip!.name}</td><td>{q.clip!.english}</td><td>{q.clip!.iris!.text || "(nothing)"}</td><td>{q.clip!.iris!.was ?? "not judged"}</td></tr>)}</tbody></table></div> : <p>No readings saved yet.</p>}
+      {read.length ? <div className="table"><table><thead><tr><th>Signed by</th><th>What was signed</th><th>IRIS read</th><th>The signer says</th></tr></thead><tbody>{read.map((c) => <tr key={c.id}><td>{c.name}</td><td>{c.english}</td><td>{c.iris!.text || "(nothing)"}</td><td>{c.label ? "Nobody signed this. The sentence was given to a computer." : c.iris!.was ?? "Not judged yet"}</td></tr>)}</tbody></table></div> : <p>No readings saved yet.</p>}
       <h2>Search test</h2>
       {frozen ? <><p>{frozen.rows.filter((r) => r.pass).length} of {frozen.rows.length} right, run once on {frozen.date}. Simple word match on the same questions: {frozen.baseline} of {frozen.rows.length}.</p><div className="table"><table><thead><tr><th>Question</th><th>Kind</th><th>Found</th><th>Right?</th></tr></thead><tbody>{frozen.rows.map((r) => <tr key={r.question}><td>{r.question}</td><td>{r.kind}</td><td>{r.got.join(", ") || "nothing"}</td><td>{r.pass ? "Yes" : "No"}</td></tr>)}</tbody></table></div></>
         : <p>Not run yet. Somebody other than the builder will write 30 questions. We save them publicly first, run once, and show every miss.</p>}
@@ -38,6 +40,10 @@ export default async function Proof() {
         <li>“One of the most commonly cited barriers to career progression was a lack of deaf role models within work.” <a href="https://www.royaldeaf.org.uk/wp-content/uploads/2023/01/2021_Deaf-Advance_Deaf-people-employment-and-career-progression.pdf">Royal Association for Deaf people</a>, 53 people, UK, 2020.</li>
         <li><b>Against us:</b> 62% of 180 deaf US students felt likely to have a supportive deaf peer to talk to. <a href="https://nationaldeafcenter.org/resources/research-data/deaf-college-student-data/access-belonging-and-affirmation/">National Deaf Center</a>. The UK survey is small and is about British signers.</li>
       </ul>
+      <h3>Our own check of 20 US colleges</h3>
+      <p>Does the college&apos;s disability office explain, in ASL, how to ask for an interpreter? <b>{signed.length} of the {seen.length} we could check has a signed video on that page: {signed.map((r) => r.college).join(", ")}.</b> The other {college.rows.length - seen.length} sites did not open for our script.</p>
+      <p>{college.rule} {college.how}</p>
+      <details><summary>All {college.rows.length} colleges</summary><div className="table"><table><thead><tr><th>College</th><th>Signed video found?</th><th>Note</th></tr></thead><tbody>{college.rows.map((r) => <tr key={r.college}><td><a href={r.url} target="_blank" rel="noreferrer">{r.college}</a></td><td>{r.found}</td><td>{"note" in r ? r.note : ""}</td></tr>)}</tbody></table></div></details>
       <h2>What this app refuses to do</h2>
       <ul><li>Answer with an avatar.</li><li>Summarise a person, or cut inside their answer.</li><li>Pretend to have an answer.</li></ul>
       <h2>Limits</h2>

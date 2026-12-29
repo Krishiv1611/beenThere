@@ -1,0 +1,38 @@
+// Tries the online app the way a judge would. Run it after every deploy and once a day until 5 January.
+//   npm run check:live -- https://your-address            add --iris to spend a little credit on one real reading
+const [address, ...rest] = process.argv.slice(2);
+if (!address?.startsWith("http")) { console.log("Say which address: npm run check:live -- https://your-address"); process.exit(1); }
+const at = (p) => new URL(p, address).href; let bad = 0, warned = 0;
+const say = (state, what, more = "") => { if (state === "FAIL") bad++; if (state === "look") warned++; console.log(state.padEnd(5), what, more); };
+const timed = async (p, o = {}) => { const t0 = Date.now(), r = await fetch(at(p), { redirect: "manual", signal: AbortSignal.timeout(45_000), ...o }), body = o.bytes ? new Uint8Array(await r.arrayBuffer()) : await r.text(); return { status: r.status, type: r.headers.get("content-type") ?? "", body, s: (Date.now() - t0) / 1000 }; };
+const post = (p, b) => timed(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+const step = async (what, fn) => { try { await fn(); } catch (e) { say("FAIL", what, e.message); } };
+let lib;
+for (const p of ["/", "/proof"]) await step(p, async () => {
+  const r = await timed(p); say(r.status === 200 ? "ok" : "FAIL", `${p} opens without a login`, `${r.status}, ${r.s.toFixed(1)}s`);
+  if (r.s > 4) say("look", `${p} was slow`, "a sleeping host? open it before judging starts");
+  if (/s8k_(sk|cs)_\w|sk-ant-\w|tokenHash|vercel_blob_rw_/.test(r.body)) say("FAIL", `${p} shows a secret`);
+});
+await step("library", async () => {
+  const r = await timed("/api/library"); if (r.status !== 200) return say("FAIL", "library loads", r.status);
+  lib = JSON.parse(r.body); if (/tokenHash/.test(r.body)) say("FAIL", "library shows private links");
+  const answered = lib.questions.filter((q) => q.answers.some((a) => !a.label)).length;
+  say("ok", "library loads", `${lib.people} signers, ${answered} questions with a real answer, ${lib.asks.length} recorded questions`);
+  if (lib.samplesOnly) say("look", "no signer has an approved answer yet"); if (!lib.journey?.answeredAt) say("look", "no travelled question yet");
+  const clips = [...new Map([...lib.asks, lib.howto, lib.journey?.verdict, ...lib.questions.flatMap((q) => [q.clip, ...q.answers])].filter(Boolean).map((c) => [c.id, c])).values()], broken = [];
+  await Promise.all(clips.map(async (c) => { for (const [q, want] of [["", "video/"], ["?poster", "image/"]]) { const m = await timed(`/api/media/${encodeURIComponent(c.id)}${q}`, { bytes: true, redirect: "follow" }).catch(() => null); if (!m || m.status !== 200 || !m.type.startsWith(want) || m.body.length < 500) broken.push(c.id + q); } }));
+  say(broken.length ? "FAIL" : "ok", `all ${clips.length} clips and pictures load`, broken.join(", "));
+});
+for (const [q, want] of [["Where should I sit?", "found"], ["The interpreter never came, what now?", "found"], ["Can I bring my dog to work?", "none"]]) await step(q, async () => {
+  const r = await post("/api/ask", { texts: [q] }), m = JSON.parse(r.body); say(m.status === want ? "ok" : m.status === "failed" || r.status !== 200 ? "FAIL" : "look", `ask: ${q}`, `${m.status ?? r.status}, by ${m.by}, ${r.s.toFixed(1)}s`);
+  if (m.by === "words" && want === "found") say("look", "search used the simple word match", "is ANTHROPIC_API_KEY set and working?");
+});
+await step("camera", async () => { const r = await post("/api/live", {}); say(r.status === 403 ? "ok" : "FAIL", "no live line without agreement", JSON.parse(r.body).error); });
+if (lib) { const c = [...lib.asks, ...lib.questions.map((q) => q.clip)].find((x) => x?.canReadLive);
+  if (!c) say("look", "no recorded question can be read live", "check SIGN_SPEAK_API_KEY and SIGN_SPEAK_OFF");
+  else if (rest.includes("--iris")) await step("IRIS", async () => {
+    const t0 = Date.now(), start = await post(`/api/read?clip=${encodeURIComponent(c.id)}`, {}), { id } = JSON.parse(start.body); if (!id) return say("FAIL", "IRIS takes a clip", start.body);
+    for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 1500)); const j = JSON.parse((await timed(`/api/read/${id}`)).body); if (j.status === "done") return say("ok", "IRIS reads a clip", `${((Date.now() - t0) / 1000).toFixed(0)}s, signed "${c.english}", read "${j.text}"`); if (j.status !== "working") return say("FAIL", "IRIS reads a clip", j.error); }
+    say("FAIL", "IRIS reads a clip", "took too long");
+  }); }
+console.log(bad ? `\n${bad} BROKEN, ${warned} to look at` : `\nNothing broken, ${warned} to look at`); process.exit(bad ? 1 : 0);

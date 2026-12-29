@@ -26,7 +26,7 @@ function Clip({ c, token, act }: { c: Item; token: string; act: (b: object) => P
   const go = async (action: string, extra = {}) => { setBusy(true); await act({ action, clipId: c.id, english, words, ...extra }); setBusy(false); };
   const src = `/api/media/${c.id}?t=${encodeURIComponent(token)}`;
   return <article className="review" aria-label={c.asked ?? c.kind}>
-    <h3>{c.kind === "answer" ? `You were asked: ${c.asked}` : c.kind === "question" ? "Your question" : c.kind === "verdict" ? "Did the answer help you?" : "How it works"}</h3>
+    <h2>{c.kind === "answer" ? `You were asked: ${c.asked}` : c.kind === "question" ? "Your question" : c.kind === "verdict" ? "Did the answer help you?" : "How it works"}</h2>
     <video src={src} poster={src + "&poster"} controls muted playsInline preload="metadata" />
     <p>{c.consent === "A" ? "You chose A: this clip may go to Sign-Speak." : "You chose B: this clip never goes to Sign-Speak."}</p>
     <label htmlFor={c.id}>What this clip says, in English, in full</label>

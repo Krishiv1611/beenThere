@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import help from "../content/help.json";
 import list from "../content/questions.json";
@@ -67,6 +68,9 @@ describe("gate", () => {
 });
 
 const cands: Candidate[] = list.map((q) => ({ id: q.id, text: q.text, words: q.words, answers: ["I wrote to the office two weeks early."] }));
+describe("submission form", () => {
+  it("keeps every long answer within the form's 1,000 characters", () => { const a = [...readFileSync("SUBMISSION.md", "utf8").replace(/\r/g, "").matchAll(/<!-- answer -->\n([\s\S]*?)\n<!-- end -->/g)].map((m) => m[1].length); expect(a).toHaveLength(4); for (const n of a) expect(n).toBeLessThanOrEqual(1000); });
+});
 describe("written help", () => {
   it("covers every question, over https only", () => { for (const id of [...list.map((q) => q.id), "anything"]) { const l = (help as Record<string, { url: string }[]>)[id]; expect(l?.length, id).toBeGreaterThan(0); for (const x of l) expect(x.url).toMatch(/^https:/); } });
 });

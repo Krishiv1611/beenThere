@@ -41,7 +41,7 @@ npm run dev                    # http://localhost:3210
 
 Without a Sign-Speak key the app still runs, with reading switched off. Without `ANTHROPIC_API_KEY`, search uses a simple word match.
 
-People, clips and approvals live in `data/`, or in online storage. They are never in this repository. `scripts/library.ts` lists the commands for adding them.
+People, clips and approvals live in `data/`, or in online storage. They are never in this repository. Signers film with [SIGNER-GUIDE.md](SIGNER-GUIDE.md), and one command loads the whole folder: `npm run library -- import ana folder A`. `scripts/library.ts` lists the rest.
 
 ## Put it online
 
@@ -49,14 +49,15 @@ People, clips and approvals live in `data/`, or in online storage. They are neve
 2. Add an Upstash Redis database and a Vercel Blob store. Online, `data/` is not kept.
 3. Set every value in `.env.example` on the host. Leave `SIGN_SPEAK_APPROVED=no` until Sign-Speak approves in writing.
 4. Put the same storage keys in your own `.env.local`, add `SITE_URL=https://your-address`, then run the `library` commands again. They now fill the online app.
-5. Open it in a private window, signed out: `/`, `/proof`, and one recorded question.
+5. Check it the way a judge would: `npm run check:live -- https://your-address --iris`. Then open it on a phone, signed out.
 
 ## Tests
 
 ```
 npm test                       # approval, consent and matching rules
-npm run build && npm run test:browser    # real Chrome, a fake camera and a stand-in for Sign-Speak
+npm run build && npm run test:browser    # real Chrome, a fake camera, a stand-in for Sign-Speak, and accessibility rules
 npm run test:frozen -- tune    # search practice questions
+npm run film                   # films the running app for the demo video, uncut, with captions
 ```
 
 MIT licence.

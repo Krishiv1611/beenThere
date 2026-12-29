@@ -28,7 +28,7 @@ export function AskWithRecorded({ clips, onRead, onBack }: { clips: PublicClip[]
   const saved = (c: PublicClip) => c.iris?.text && onRead({ quick: "", final: c.iris.text }, c.iris.at);
   const ask = async (c: PublicClip) => {
     if (!c.canReadLive) return void saved(c);
-    setOn(c.id); setText(""); setFailed("");
+    setOn(c.id); setText(""); setFailed(""); scrollTo(0, 0);
     try {
       const r = await readStored(c, videos.current.get(c.id)!, (s, t) => { if (gone.current) return; setStep(s); if (t !== undefined) setText(t); }, () => !gone.current);
       if (gone.current) return;
@@ -37,8 +37,8 @@ export function AskWithRecorded({ clips, onRead, onBack }: { clips: PublicClip[]
     } catch { if (!gone.current) setFailed(c.id); } finally { if (!gone.current) setOn(""); }
   };
   return (
-    <section className="choose recorded"><h1 tabIndex={-1}>Ask with a recorded question</h1>
-      <p className="heard">Pick a signed question. IRIS reads the signing, then we look for someone who has been there. No camera needed.</p>
+    <section className="choose recorded" data-busy={!!on}><h1 tabIndex={-1}>{on ? "IRIS is reading this question" : "Ask with a recorded question"}</h1>
+      {!on && <p className="heard">Pick a signed question. IRIS reads the signing, then we look for someone who has been there. No camera needed.</p>}
       <ul data-n={clips.length}>{clips.map((c) => <li key={c.id} data-on={on === c.id}>
         <Video ref={(v) => { if (v) videos.current.set(c.id, v); else videos.current.delete(c.id); }} clip={c} label={`${c.name} signs: ${c.english}`} controls={!on} /><NotAPerson clip={c} />
         <p>{c.english}</p>
@@ -61,7 +61,7 @@ export function WhatIrisRead({ clip }: { clip: PublicClip }) {
     } catch (e) { setNote(`Live reading is not available. ${e instanceof Error ? e.message : ""}`); } finally { setBusy(""); }
   };
   return (
-    <section className="iris" aria-label="What IRIS read">
+    <section className="iris" aria-label={`What IRIS read: ${clip.english}`}>
       <div><Video ref={video} clip={clip} label={`${clip.name} signs: ${clip.english}`} controls /><NotAPerson clip={clip} /></div>
       <dl>
         <dt>{clip.label === "generated" ? "The sentence it was given" : `${clip.name}'s own English`}</dt><dd>{clip.english}</dd>

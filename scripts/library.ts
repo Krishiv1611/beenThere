@@ -3,6 +3,7 @@
  *   npm run library -- samples                                   empty seats, for before anyone has said yes
  *   npm run library -- person ana "Ana" "Deaf, works in design" 2026-12-29     prints her private link once
  *   npm run library -- answer ana lunch video.mp4                add an answer (always kept away from Sign-Speak)
+ *   npm run library -- import ana folder A                       every clip in a folder, named as in SIGNER-GUIDE.md: 1q.mp4, 1a.mp4 ... howto.mp4. A or B is for the questions
  *   npm run library -- question ana ana-q1 video.mp4 A           a real question. A = may go to Sign-Speak, B = never
  *   npm run library -- sign-list ana lunch video.mp4 A           one of our twelve questions, signed
  *   npm run library -- howto ana video.mp4
@@ -19,7 +20,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import list from "../content/questions.json";
 import { approvalHash, isApproved, sha256 } from "../src/lib/approval.ts";
@@ -97,6 +98,24 @@ switch (cmd) {
   case "answer": answer(need(a[1], "question id"), (await addClip(a[0], `${a[0]}-${a[1]}`, "answer", need(a[2], "file"), "B")).id); break;
   case "question": { const c = await addClip(a[0], need(a[1], "question id"), "question", need(a[2], "file"), ab(a[3])); lib.questions = [...lib.questions.filter((q) => q.id !== a[1]), { id: a[1], text: "", source: "real", clipId: c.id }]; break; }
   case "sign-list": { const q = lib.questions.find((x) => x.id === a[1] && x.source === "list"); if (!q) throw new Error("Unknown list question"); q.clipId = (await addClip(a[0], `list-${a[1]}`, "question", need(a[2], "file"), ab(a[3]))).id; break; }
+  case "import": {
+    const who = a[0], dir = need(a[1], "folder"), consent = ab(a[2]), skipped: string[] = [];
+    if (!lib.people.some((p) => p.id === who)) throw new Error(`Unknown person: ${who}. Add them first with "person".`);
+    for (const f of readdirSync(dir).sort((x, y) => x.localeCompare(y, "en", { numeric: true }))) {
+      const file = path.join(dir, f), name = path.parse(f).name.trim().toLowerCase();
+      if (!/\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(f)) { skipped.push(f); continue; }
+      if (/^how-?to$/.test(name)) { await addClip(who, "howto", "howto", file, "B"); console.log("howto     ", f); continue; }
+      const m = /^(\d{1,2})[ _-]*(q|a|question|answer)$/.exec(name), item = m && list[Number(m[1]) - 1]; if (!m || !item) { skipped.push(f); continue; }
+      if (m[2][0] === "a") answer(item.id, (await addClip(who, `${who}-${item.id}`, "answer", file, "B")).id);
+      else {
+        const q = lib.questions.find((x) => x.id === item.id)!, c = await addClip(who, `list-${who}-${item.id}`, "question", file, consent), owner = lib.people.find((p) => p.id === lib.clips.find((x) => x.id === q.clipId)?.personId);
+        if (!owner || owner.notAPerson || owner.id === who) q.clipId = c.id; // a second signer's version is still offered to ask with
+      }
+      console.log(m[2][0] === "a" ? "answer    " : "question  ", f, "->", item.text);
+    }
+    if (skipped.length) console.log("NOT LOADED, rename them:", skipped.join(", "));
+    break;
+  }
   case "howto": await addClip(a[0], "howto", "howto", need(a[1], "file"), "B"); break;
   case "journey": {
     if (a[0] === "helped") {
@@ -148,7 +167,7 @@ switch (cmd) {
     console.log(`questions with answers: ${new Set(lib.answers.map((x) => x.questionId)).size} of ${lib.questions.length}`);
     break;
   }
-  default: console.log("Commands: samples, person, answer, question, sign-list, howto, journey, generated, ask, ask-clip, generated-set, read, remove, hide, show, waiting, answered, status"); process.exit(1);
+  default: console.log("Commands: samples, person, import, answer, question, sign-list, howto, journey, generated, ask, ask-clip, generated-set, read, remove, hide, show, waiting, answered, status"); process.exit(1);
 }
 if (!["status", "waiting", "hide", "show"].includes(cmd)) await saveLibrary(lib);
 console.log("done");

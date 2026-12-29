@@ -1,10 +1,11 @@
 // Real Chrome, a fake camera, a stand-in Sign-Speak. Needs `npm run build` first. Saves pictures in ./shots.
 import { spawn } from "node:child_process";
 import { execFile, execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "playwright";
 import { fakeLiveLine, fakeSignSpeak } from "./fake-signspeak.mjs";
 mkdirSync("shots", { recursive: true });
@@ -26,10 +27,15 @@ const b = await chromium.launch({ channel: "chrome", args: ["--use-fake-device-f
 let bad = 0; const check = (n, ok, more = "") => { if (!ok) bad++; console.log(ok ? "ok  " : "FAIL", n, more); };
 const open = async (port, o = {}, live = false) => { const c = await b.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["camera"], ...o }); if (live) await c.addInitScript(fakeLiveLine); const p = await c.newPage(); p.setDefaultTimeout(9000); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message)); p.on("console", (m) => m.type() === "error" && p.errors.push(m.text())); await p.goto(`http://localhost:${port}/`); return p; };
 const shot = (p, n, full = false) => p.screenshot({ path: `shots/${n}.png`, fullPage: full });
+// Automated accessibility rules (WCAG 2.2 A and AA). They catch only part of what matters; a Deaf tester catches the rest.
+const audit = async (p, name) => { const r = await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze(); check(`accessibility: ${name}`, !r.violations.length, r.violations.map((v) => `${v.id} (${v.nodes.length}: ${v.nodes[0].target})`).join("; ")); };
 const h1 = (p) => p.locator("h1").first().innerText();
 const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 try {
   check("a bad clip can be taken out", removed);
+  const box = path.join(tmp2, "from-bo"); mkdirSync(box); for (const f of ["8q.mp4", "8a.mp4", "9 A.mp4", "howto.mp4", "holiday.mp4", "13a.mp4"]) copyFileSync(film, path.join(box, f));
+  const tmp3 = path.join(tmp2, "import"), lib3 = async (...a) => (await execFileP(["node_modules/tsx/dist/cli.mjs", "scripts/library.ts", ...a], { DATA_DIR: tmp3 })).stdout; await lib3("person", "bo", "Bo", "Test only", "2026-12-29"); const got = await lib3("import", "bo", box, "B"), after = await lib3("status");
+  check("a folder of clips loads at once", /bo-lunch  answer/.test(after) && /bo-where-to-sit  answer/.test(after) && /list-bo-lunch  question/.test(after) && /howto  howto/.test(after)); check("clips it can't place are named, not guessed", /NOT LOADED.*13a\.mp4.*holiday\.mp4/.test(got));
   const jobs = {
     async safeMode() {
       const p = await open(3301); await shot(p, "01-first-screen-waiting", true);
@@ -83,7 +89,7 @@ try {
       const p = await open(3304, {}, true); await shot(p, "17-first-screen-waiting-for-approval", true);
       check("waiting: camera stays off", (await p.getByRole("button", { name: "Sign your question" }).count()) === 0); check("generated clips are labelled", (await p.locator(".cards .tag", { hasText: "Computer-generated signer" }).count()) === 3);
       await p.getByRole("button", { name: "Ask with a recorded question" }).click(); await p.waitForSelector(".recorded"); await shot(p, "18-recorded-question", true);
-      const sent = []; p.on("request", (r) => /\/api\/read/.test(r.url()) && sent.push(r.url())); await p.getByRole("button", { name: "Ask this" }).first().click(); await p.locator(".says b").waitFor(); await shot(p, "19-recorded-being-read"); await p.waitForSelector(".choose:not(.recorded)", { timeout: 20000 });
+      const sent = []; p.on("request", (r) => /\/api\/read/.test(r.url()) && sent.push(r.url())); await p.getByRole("button", { name: "Ask this" }).first().click(); await p.locator(".says b").waitFor(); check("recorded: the signing fills the screen while IRIS reads", (await p.locator(".recorded li:visible").count()) === 1 && await p.locator(".recorded li:visible video").evaluate((v) => { const r = v.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.width > 700; })); await shot(p, "19-recorded-being-read"); await p.waitForSelector(".choose:not(.recorded)", { timeout: 20000 });
       check("recorded: read live, no file sent", !sent.length, sent.join()); check("recorded: live line is hung up", await p.evaluate(() => window.__live.hungUp)); check("recorded: signing leads to the right question", /sit/i.test(await p.locator(".choose li").first().innerText())); await shot(p, "20-recorded-did-you-mean");
       await p.locator(".choose li button.yellow").first().click(); await p.waitForSelector(".stage[data-phase=play]"); check("recorded: ends at an answer", true); check("recorded: no errors", !p.errors.length, p.errors.join(" | "));
     },
@@ -106,6 +112,14 @@ try {
     },
     async recordedOnPhone() {
       const p = await open(3304, { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }); check("phone: first screen fits", (await wide(p)) <= 0); await shot(p, "21-phone-waiting"); await p.getByRole("button", { name: "Ask with a recorded question" }).click(); await p.waitForSelector(".recorded"); check("phone: recorded questions fit", (await wide(p)) <= 0); await shot(p, "22-phone-recorded");
+    },
+    async accessibility() {
+      const p = await open(3304, {}, true); await audit(p, "first screen"); await p.getByRole("button", { name: "Ask with a recorded question" }).click(); await p.waitForSelector(".recorded"); await audit(p, "recorded question"); await p.goBack();
+      await p.getByRole("button", { name: "Type your question" }).click(); await audit(p, "type"); await p.keyboard.type("alone at lunch"); await p.keyboard.press("Enter"); await p.waitForSelector(".choose"); await audit(p, "did you mean");
+      await p.locator(".choose li button.yellow").first().click(); await p.waitForSelector(".stage[data-phase=play]"); await audit(p, "answer"); await p.goBack(); await p.locator(".list button").first().waitFor();
+      await p.getByRole("button", { name: "Type your question" }).click(); await p.keyboard.type("Can I bring my dog to work?"); await p.keyboard.press("Enter"); await p.waitForSelector(".nobody"); await audit(p, "no answer"); await p.goto("http://localhost:3304/proof"); await p.locator("summary").click(); await audit(p, "for judges");
+      const c = await open(3302, {}, true); await c.getByRole("button", { name: "Sign your question" }).click(); await audit(c, "agreement"); await c.getByRole("checkbox").check(); await c.getByRole("button", { name: "Open camera" }).click(); await c.getByRole("button", { name: "Start signing" }).waitFor(); await audit(c, "camera");
+      const s = await open(3303); await s.goto(`http://localhost:3303/review/${token}`); await s.locator(".review").first().waitFor(); await audit(s, "signer's page");
     },
     async proofAndLimits() {
       const p = await open(3301); await p.goto("http://localhost:3301/proof"); await shot(p, "15-for-judges", true); check("proof: says not tested", /no Deaf person has tested/i.test(await p.locator("main").innerText()));

@@ -2,5 +2,134 @@
   "question": "Does the college's own disability-office page explain, in ASL, how to ask for an interpreter?",
   "rule": "The state's flagship public university in each of the 20 most populous US states (2020 census). Chosen before looking at any page.",
   "chosenOn": "2026-12-29",
-  "colleges": ["University of California, Berkeley", "University of Texas at Austin", "University of Florida", "University at Buffalo", "Pennsylvania State University", "University of Illinois Urbana-Champaign", "Ohio State University", "University of Georgia", "University of North Carolina at Chapel Hill", "University of Michigan", "Rutgers University-New Brunswick", "University of Virginia", "University of Washington", "University of Arizona", "University of Tennessee, Knoxville", "University of Massachusetts Amherst", "Indiana University Bloomington", "University of Maryland, College Park", "University of Missouri", "University of Wisconsin-Madison"]
+  "colleges": [
+    "University of California, Berkeley",
+    "University of Texas at Austin",
+    "University of Florida",
+    "University at Buffalo",
+    "Pennsylvania State University",
+    "University of Illinois Urbana-Champaign",
+    "Ohio State University",
+    "University of Georgia",
+    "University of North Carolina at Chapel Hill",
+    "University of Michigan",
+    "Rutgers University-New Brunswick",
+    "University of Virginia",
+    "University of Washington",
+    "University of Arizona",
+    "University of Tennessee, Knoxville",
+    "University of Massachusetts Amherst",
+    "Indiana University Bloomington",
+    "University of Maryland, College Park",
+    "University of Missouri",
+    "University of Wisconsin-Madison"
+  ],
+  "checkedOn": "2026-12-29",
+  "how": "A script read up to 45 pages of each office's site and listed every video it could see. We then checked titles, and looked at frames where a title did not settle it. Six sites did not open for our script, so we do not count them. A video behind a login, or added by a script, could have been missed.",
+  "rows": [
+    {
+      "college": "University of California, Berkeley",
+      "found": "no",
+      "url": "https://dsp.berkeley.edu/faq/american-sign-language-asl-faqs-students",
+      "note": "Has a written ASL FAQ for students."
+    },
+    {
+      "college": "University of Texas at Austin",
+      "found": "no",
+      "url": "https://disability.utexas.edu/deaf-and-hard-hearing-services/"
+    },
+    {
+      "college": "University of Florida",
+      "found": "no",
+      "url": "https://disability.ufl.edu/",
+      "note": "The office's general welcome video shows a sign language interpreter. It is not about asking for one."
+    },
+    {
+      "college": "University at Buffalo",
+      "found": "not checked",
+      "url": "https://www.buffalo.edu/"
+    },
+    {
+      "college": "Pennsylvania State University",
+      "found": "no",
+      "url": "https://equity.psu.edu/offices/student-disability-resources/accommodations"
+    },
+    {
+      "college": "University of Illinois Urbana-Champaign",
+      "found": "no",
+      "url": "https://dres.illinois.edu/accommodations/interpreting-and-live-captioning/"
+    },
+    {
+      "college": "Ohio State University",
+      "found": "no",
+      "url": "https://slds.osu.edu/registered-students/activating-your-accommodations/communication-access"
+    },
+    {
+      "college": "University of Georgia",
+      "found": "no",
+      "url": "https://accessibility.uga.edu/student-accommodation-guidelines/"
+    },
+    {
+      "college": "University of North Carolina at Chapel Hill",
+      "found": "not checked",
+      "url": "https://www.unc.edu/"
+    },
+    {
+      "college": "University of Michigan",
+      "found": "not checked",
+      "url": "https://ssd.umich.edu/"
+    },
+    {
+      "college": "Rutgers University-New Brunswick",
+      "found": "yes",
+      "url": "https://radr.rutgers.edu/resource/getting-started-aslcart",
+      "note": "A signed video on its page about getting started with ASL and captions. We do not sign, so we cannot say exactly what it covers."
+    },
+    {
+      "college": "University of Virginia",
+      "found": "not checked",
+      "url": "https://www.studenthealth.virginia.edu/sdac"
+    },
+    {
+      "college": "University of Washington",
+      "found": "no",
+      "url": "https://www.washington.edu/drs/students/using-accommodations/"
+    },
+    {
+      "college": "University of Arizona",
+      "found": "no",
+      "url": "https://drc.arizona.edu/asl-cart",
+      "note": "Has a video about working with interpreters. By its title, it is not about how a student asks for one."
+    },
+    {
+      "college": "University of Tennessee, Knoxville",
+      "found": "not checked",
+      "url": "https://sds.utk.edu/"
+    },
+    {
+      "college": "University of Massachusetts Amherst",
+      "found": "not checked",
+      "url": "https://www.umass.edu/disability/"
+    },
+    {
+      "college": "Indiana University Bloomington",
+      "found": "no",
+      "url": "https://studentlife.indiana.edu/care-advocacy/iub-aes/index.html"
+    },
+    {
+      "college": "University of Maryland, College Park",
+      "found": "no",
+      "url": "https://ads.umd.edu/accommodations-services/communication-access-services"
+    },
+    {
+      "college": "University of Missouri",
+      "found": "no",
+      "url": "https://disabilitycenter.missouri.edu/communication-access/"
+    },
+    {
+      "college": "University of Wisconsin-Madison",
+      "found": "no",
+      "url": "https://mcburney.wisc.edu/interpreting-captioning-requests/"
+    }
+  ]
 }
