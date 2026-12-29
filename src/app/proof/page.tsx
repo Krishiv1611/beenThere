@@ -1,3 +1,4 @@
+import questions from "../../../content/iris-questions.json";
 import tries from "../../../content/tries.json";
 import { Top } from "@/components/parts.tsx";
 import { outputShown, switches } from "@/lib/gate.ts";
@@ -6,15 +7,19 @@ import { isJudge } from "@/lib/server.ts";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Been There: for judges" };
 const data = tries as unknown as { date: string | null; signers: number; changed: string | null; rows: TryRow[] };
-/** The first run on questions the search had never seen. Later changes were made for the other set only. See tests/data/search.json. */
-const SEARCH = { first: 16, known: 18, missed: 2, none: 10, said: 8 };
+type Row = { asked: string; read: string; want: string | null; got: string[] };
+const rows = questions.rows as Row[], known = rows.filter((r) => r.want), none = rows.filter((r) => !r.want), good = (r: Row) => (r.want ? r.got[0] === r.want : !r.got.length);
 export default async function Proof({ searchParams }: { searchParams: Promise<{ judge?: string | string[] }> }) {
   const { judge } = await searchParams, ok = isJudge(judge), q = ok ? `?judge=${encodeURIComponent(String(judge))}` : "", s = switches(), words = outputShown(s, ok), c = countTries(data.rows), of = (x: { n: number; of: number }) => (x.of ? `${x.n} of ${x.of}` : "Not known yet"), yes = (x: boolean | null) => (x === null ? "Not asked yet" : x ? "Yes" : "No");
   return <><Top judge={ok ? String(judge) : ""} /><main id="main"><section className="doc"><h1>For judges</h1>
     <p>A Deaf parent signs short answers in their own words. The family asks by signing, IRIS 5 reads the question, and the parent&apos;s own film answers it. No AI speaks for them.</p>
     <h2>Check it in two minutes</h2><ol className="steps"><li>{s.approved || ok ? <a href={`/${q}`}>Open the sample family</a> : "Open the sample family (with the judges' link)"} and press “Ask a sample family”.</li><li>Pick “How did you meet Dad?” and let IRIS read it. The reading is made at that moment. Nothing plays until you say yes.</li><li>Pick “What did you think when you first saw me?” She has not answered it, and the app says so. Press “Ask Mom”.</li><li>Press “You are Mom” at the top, and answer. IRIS drafts the English, and you correct it.</li><li>Press “You are Sam” and watch her answer.</li></ol>
-    <h2>Does the search find the right answer?</h2>
-    <p>We wrote 59 questions to a mother with 12 answers. We tuned the search on 31 of them and kept 28 for one honest test. It offered the right answer first for {SEARCH.first} of {SEARCH.known}, found nothing for {SEARCH.missed}, and never put a wrong answer first. Of {SEARCH.none} questions she had not answered, it said so for {SEARCH.said}. We typed these questions, so this tests the search, not IRIS. The search runs on our own server, and a family&apos;s words go to no other AI.</p>
+    <h2>From a signed question to her film</h2>
+    <p>Four computer-generated signers asked a mother with 12 answers {rows.length} questions. IRIS 5 read each film without a hint, and our search looked for her answer. We never used these questions to tune the search. We wrote them ourselves, and no real person signed, so this says little about real people.</p>
+    <dl className="counts"><dt>Right film offered first</dt><dd>{known.filter((r) => r.got[0] === r.want).length} of {known.length}</dd><dt>Wrong film offered first</dt><dd>{known.filter((r) => r.got[0] && r.got[0] !== r.want).length} of {known.length}</dd><dt>Not answered yet, and the app said so</dt><dd>{none.filter((r) => !r.got.length).length} of {none.length}</dd></dl>
+    <p>A wrong offer plays nothing by itself: the person sees what IRIS read, can change it, and says yes or no. The search runs on our own server. A family&apos;s words go to no other AI.</p>
+    <details><summary>All {rows.length} questions, misses first</summary><div className="table"><table><thead><tr><th>Signed</th><th>IRIS read</th><th>Right?</th></tr></thead><tbody>{[...rows].sort((a, b) => Number(good(a)) - Number(good(b))).map((r) => <tr key={r.asked}><td>{r.asked}</td><td>{words ? r.read : "Shown after approval"}</td><td>{good(r) ? (r.want ? "Yes" : "Yes, not answered yet") : r.want ? "Nothing found" : "Offered an answer to another question"}</td></tr>)}</tbody></table></div></details>
+    <h2>How fast?</h2><p>A stored film takes IRIS 9 to 22 seconds, with every model we tried. So the app also has a live line: words appear while you sign, and the final reading came about 2 seconds after the last sign in 5 of 6 tests, and after 5 seconds once. The test camera showed a computer-generated signer. The live line opens only after Sign-Speak&apos;s approval, because whoever holds the pass could send any video.</p>
     <h2>The other half: signing it back</h2><p>Every short answer has a “Sign it back” button. You learn her sentence from her film, and only she decides: “I understood you”, or “Not yet”. The same idea works for <a href={`/one${q}`}>one sentence between two people</a>, and {s.approved || ok ? <a href={`/try${q}`}>you can watch IRIS read more signing here</a> : "judges can watch IRIS read more signing"}.</p>
     {!s.approved && <p>Before Sign-Speak approves the app in writing, IRIS reads only computer-generated signing, and only for judges. Films you make here go to our own private storage, and not to Sign-Speak.</p>}
     <h2>Can IRIS read beginners? Can a Deaf signer?</h2>

@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { READ_CONSENT } from "@/lib/gate.ts";
+import type { Pass } from "@/lib/live.ts";
 import type { FamilyView, ReadView } from "@/lib/types.ts";
+import type { Take } from "./Film.tsx";
 import { Terms } from "./parts.tsx";
 
 export const FAMILY_AGREE = "I am 18 or over. Only people invited to this page can open it. The Been There team stores our videos, names and words, so that the page works, and could see them. I can delete my own films at any time.";
@@ -10,8 +12,29 @@ export type Common = { v: FamilyView; act: Act; src: (id: string) => string; url
 export const Made = ({ made }: { made?: true }) => (made ? <p><span className="tag">Computer-generated signer</span></p> : null);
 export const Still = ({ src }: { src: string }) => <img src={src + "?poster"} alt="" loading="lazy" />;
 
+/** The tick for live reading, or for the sample family. It holds in this tab only, and never for a person's stored film: that one is asked for each time. */
+export const agreed = { get: () => { try { return sessionStorage.getItem("iris") === READ_CONSENT; } catch { return false; } }, set: (yes: boolean) => { try { if (yes) sessionStorage.setItem("iris", READ_CONSENT); else sessionStorage.removeItem("iris"); } catch { /* Asked again next time. */ } } };
+export const livePass = (url: string): Pass => async () => { const r = await fetch(`${url}/live`, { method: "POST", headers: { "x-consent": READ_CONSENT } }), b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.error); return b; };
+/** Sends one film to our own storage. */
+export async function upload(url: string, to: string, take: Take, question?: string, signal?: AbortSignal): Promise<{ made: string; view: FamilyView } | { error: string }> {
+  const f = new FormData(); f.set("video", take.video, "film.mp4"); f.set("poster", take.poster, "film.jpg"); f.set("seconds", take.seconds.toFixed(1)); if (question) f.set("question", question);
+  const r = await fetch(`${url}/film?for=${to}`, { method: "POST", body: f, signal }).catch(() => null), b = await r?.json().catch(() => null);
+  return r?.ok ? b : { error: b?.error ?? "That did not arrive. Your film is still here. Please try again." };
+}
+/** We send no messages ourselves, so this puts the words in the person's own chat app. No link goes with it: a private link belongs to one person. */
+export function Nudge({ name, text }: { name: string; text: string }) {
+  const [said, setSaid] = useState("");
+  const go = async () => { if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if ((e as Error).name === "AbortError") return; } } try { await navigator.clipboard.writeText(text); setSaid("Copied. Paste it in your chat."); } catch { setSaid(text); } };
+  return <><button className="btn line" onClick={go}>Let {name} know</button><span role="status">{said}</span></>;
+}
+/** Without the link nobody can come back, not even us. */
+export function KeepLink() {
+  const [said, setSaid] = useState("");
+  return <div className="invite"><h2>Don&apos;t lose this page</h2><p>There is no password. Your link is the only way back, also on another phone. Keep it like a key, and don&apos;t pass it on.</p><div className="row"><button className="btn line" onClick={async () => { try { await navigator.clipboard.writeText(location.href.split("#")[0]); setSaid("Copied. Save it in your notes, or send it to yourself."); } catch { setSaid("Copy the address at the top of your browser."); } }}>Copy my own link</button><span role="status">{said}</span></div><p className="small">Or put it on your home screen: open your browser&apos;s menu, then “Add to Home Screen”.</p></div>;
+}
+
 /** Exactly what IRIS read. A bad reading is never the signer's fault, so we never say so. */
-export const Reads = ({ r }: { r?: ReadView }) => (!r ? null : <p className="irisread" role="status">{r.state === "working" ? "IRIS is reading. About 15 seconds…" : r.state === "failed" ? "IRIS did not answer this time. You can write it instead." : r.text ? <>IRIS read: <b>“{r.text}”</b></> : "We didn't read that well. You can write it instead."}</p>);
+export const Reads = ({ r }: { r?: ReadView }) => (!r ? null : <p className="irisread" role="status">{r.state === "working" ? <>IRIS is reading. This takes 10 to 20 seconds. <progress aria-label="IRIS is reading" /></> : r.state === "failed" ? "IRIS did not answer this time. You can write it instead." : r.text ? <>IRIS read: <b>“{r.text}”</b></> : "We didn't read that well. You can write it instead."}</p>);
 /** Keeps asking until IRIS has answered. */
 export function useReads(id: string | undefined, r: ReadView | undefined, url: string, onView: (v: FamilyView) => void) {
   const working = r?.state === "working";
@@ -21,7 +44,7 @@ export function useReads(id: string | undefined, r: ReadView | undefined, url: s
 export function LetRead({ id, label, act, made }: { id: string; label: string; act: Act; made?: true }) {
   const [yes, setYes] = useState(false), [busy, setBusy] = useState(false);
   return <div className="letiris"><label className="check"><input type="checkbox" checked={yes} onChange={(e) => setYes(e.target.checked)} /><span>Send this one film to Sign-Speak, so that IRIS can read it. {made ? "It shows a computer-generated signer. " : ""}I am 18 or over, and I agree to Sign-Speak&apos;s <Terms />.</span></label>
-    <button className="btn yellow" disabled={!yes || busy} onClick={async () => { setBusy(true); await act({ action: "read", id, consent: READ_CONSENT }); setBusy(false); }}>{label}</button></div>;
+    <button className="btn yellow" disabled={!yes || busy} onClick={async () => { setBusy(true); if (made) agreed.set(true); await act({ action: "read", id, consent: READ_CONSENT }); setBusy(false); }}>{label}</button></div>;
 }
 /** A private link for one person, to copy or share. */
 export function LinkOut({ link, name }: { link: string; name: string }) {

@@ -1,0 +1,242 @@
+{
+ "date": "2026-12-29",
+ "model": "iris.5.glance",
+ "rows": [
+  {
+   "asked": "How did you fall in love with Dad?",
+   "want": "met",
+   "signer": "v2-subject-1",
+   "read": "How did you fall in love with your father?",
+   "got": [
+    "met"
+   ]
+  },
+  {
+   "asked": "Where did you and Papa first meet?",
+   "want": "met",
+   "signer": "v2-subject-2",
+   "read": "Where did you and Dad first meet?",
+   "got": [
+    "met"
+   ]
+  },
+  {
+   "asked": "What's your soup recipe?",
+   "want": "soup",
+   "signer": "v2-subject-3",
+   "read": "What is your soup recipe?",
+   "got": [
+    "soup"
+   ]
+  },
+  {
+   "asked": "How long do the onions cook?",
+   "want": "soup",
+   "signer": "default-male",
+   "read": "How long do the onions cook?",
+   "got": []
+  },
+  {
+   "asked": "What were you like as a little girl?",
+   "want": "little",
+   "signer": "v2-subject-1",
+   "read": "What did you like as a little girl?",
+   "got": [
+    "little"
+   ]
+  },
+  {
+   "asked": "Did you climb trees when you were small?",
+   "want": "little",
+   "signer": "v2-subject-2",
+   "read": "Did you climb trees when you were little?",
+   "got": [
+    "little"
+   ]
+  },
+  {
+   "asked": "How old were you when you got your first job?",
+   "want": "job",
+   "signer": "v2-subject-3",
+   "read": "How old were you when you got your first job?",
+   "got": [
+    "job"
+   ]
+  },
+  {
+   "asked": "Did you really work in a bakery?",
+   "want": "job",
+   "signer": "default-male",
+   "read": "Did you really work in the garage?",
+   "got": [
+    "job"
+   ]
+  },
+  {
+   "asked": "I'm scared to talk to people.",
+   "want": "scared",
+   "signer": "v2-subject-1",
+   "read": "I'm scared of her people.",
+   "got": [
+    "scared"
+   ]
+  },
+  {
+   "asked": "What was it like when I was born?",
+   "want": "born",
+   "signer": "v2-subject-2",
+   "read": "What was she like when I was born?",
+   "got": []
+  },
+  {
+   "asked": "What did you think the first time you saw me?",
+   "want": "born",
+   "signer": "v2-subject-3",
+   "read": "What did you think the first time you saw me?",
+   "got": [
+    "born"
+   ]
+  },
+  {
+   "asked": "What was the Deaf school like?",
+   "want": "school",
+   "signer": "default-male",
+   "read": "What is a Deaf school like?",
+   "got": [
+    "school",
+    "friends"
+   ]
+  },
+  {
+   "asked": "Did you live at school?",
+   "want": "school",
+   "signer": "v2-subject-1",
+   "read": "Do you live in school?",
+   "got": [
+    "school",
+    "friends"
+   ]
+  },
+  {
+   "asked": "Why did you choose this name for me?",
+   "want": "name",
+   "signer": "v2-subject-2",
+   "read": "Why did you choose this name for me?",
+   "got": [
+    "name"
+   ]
+  },
+  {
+   "asked": "Did it rain at your wedding?",
+   "want": "wedding",
+   "signer": "v2-subject-3",
+   "read": "Did it rain at your wedding?",
+   "got": [
+    "wedding"
+   ]
+  },
+  {
+   "asked": "Did Grandma know how to sign?",
+   "want": "grandma",
+   "signer": "default-male",
+   "read": "Did Grandma know how to sign?",
+   "got": [
+    "grandma"
+   ]
+  },
+  {
+   "asked": "How do I put the baby to sleep?",
+   "want": "baby",
+   "signer": "v2-subject-1",
+   "read": "How do I put the baby to sleep?",
+   "got": [
+    "baby"
+   ]
+  },
+  {
+   "asked": "How can I make new friends?",
+   "want": "friends",
+   "signer": "v2-subject-2",
+   "read": "How can you make new friends?",
+   "got": [
+    "friends"
+   ]
+  },
+  {
+   "asked": "How do I make rice?",
+   "want": null,
+   "signer": "v2-subject-3",
+   "read": "How do I make soup?",
+   "got": [
+    "soup"
+   ]
+  },
+  {
+   "asked": "What is your middle name?",
+   "want": null,
+   "signer": "default-male",
+   "read": "What is your middle name?",
+   "got": [
+    "name"
+   ]
+  },
+  {
+   "asked": "Did you ever break a bone?",
+   "want": null,
+   "signer": "v2-subject-1",
+   "read": "Have you ever broken a bone?",
+   "got": []
+  },
+  {
+   "asked": "What was the hardest day of your life?",
+   "want": null,
+   "signer": "v2-subject-2",
+   "read": "What's the hardest day of your life?",
+   "got": []
+  },
+  {
+   "asked": "Can I come home for the holidays?",
+   "want": null,
+   "signer": "v2-subject-3",
+   "read": "Can I come home for the holidays?",
+   "got": []
+  },
+  {
+   "asked": "Who taught you to drive?",
+   "want": null,
+   "signer": "default-male",
+   "read": "Who taught you to drive?",
+   "got": []
+  },
+  {
+   "asked": "Do you miss Grandpa?",
+   "want": null,
+   "signer": "v2-subject-1",
+   "read": "Do you miss Dad?",
+   "got": [
+    "met"
+   ]
+  },
+  {
+   "asked": "What did you want to be when you grew up?",
+   "want": null,
+   "signer": "v2-subject-2",
+   "read": "What do you want to be when you grow up?",
+   "got": []
+  },
+  {
+   "asked": "How do I iron a shirt?",
+   "want": null,
+   "signer": "v2-subject-3",
+   "read": "How do I iron a shirt?",
+   "got": []
+  },
+  {
+   "asked": "Why are you angry with me?",
+   "want": null,
+   "signer": "default-male",
+   "read": "Why are you angry with me?",
+   "got": []
+  }
+ ]
+}

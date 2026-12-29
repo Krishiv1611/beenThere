@@ -48,6 +48,6 @@ export type Family = {
 export type BackView = { id: string; by: string; mine: boolean; at: string; made?: true; sent: boolean; canRead: boolean; verdict?: Verdict["value"]; reading?: ReadView };
 export type AnswerView = { id: string; question: string; askedBy?: string; english: string; at: string; seconds: number; made?: true; shown: boolean; canRead: boolean; draft?: ReadView; backs: BackView[] };
 export type AskView = { id: string; text: string; by: string; at: string; film: boolean; made?: true; canRead: boolean; draft?: ReadView; state: "draft" | "waiting" | "left" | "answered"; answer?: string };
-export type FamilyView = { role: FamilyRole; me: string; teller: string; tellerJoined: boolean; sample: boolean; people: { id: string; name: string; joined: boolean }[]; answers: AnswerView[]; asks: AskView[]; /** Ready films for judges. */ ready: { id: string; text: string }[] };
+export type FamilyView = { role: FamilyRole; me: string; teller: string; tellerJoined: boolean; sample: boolean; /** IRIS may read while somebody signs. */ canLive: boolean; people: { id: string; name: string; joined: boolean }[]; answers: AnswerView[]; asks: AskView[]; /** Ready films for judges. */ ready: { id: string; text: string }[] };
 /** One film of the sample family, made once by scripts/family.ts. */
 export type SampleFilm = { film: Clip; kind: "answer" | "later" | "ask"; question: string; english: string; reading?: Reading };

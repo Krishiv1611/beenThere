@@ -50,6 +50,8 @@ export const POST = (req: Request, { params }: Ctx) => handle(async () => {
         if (!text) return no(400, "Please write your question first."); if (id && !mine) return no(404, "That is not your question."); if (!id && full) return no(409, "That is a lot of questions. Delete one first.");
         if (mine?.sent) return done(); await put(f, `ask:${id || newId()}`, { ...(mine ?? { by: w!.id, at: now }), text, sent: now } satisfies Ask); return done();
       }
+      // The live line answers the browser, not our server. These are the words about their own question, and they can change them anyway.
+      case "heard": if (!mine || !text) return no(404, "That is not your question."); await put(f, `reading:${id}`, { jobId: "live", text, model: "iris.5.glance, live", at: now } satisfies Reading); return done();
       case "forget": if (!mine) return no(404, "That is not your question."); await dropAsk(f, id); return done();
       case "send-back": if (!has(tries) || tries[id].by !== w!.id) return no(404, "That is not your film."); if (!f.shared[id]) await put(f, `shared:${id}`, now); return done();
       case "delete-back": if (!has(tries) || tries[id].by !== w!.id) return no(404, "That is not your film."); await dropBack(f, id); return done();

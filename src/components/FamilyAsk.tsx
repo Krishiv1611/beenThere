@@ -2,55 +2,72 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inDanger } from "@/lib/danger.ts";
 import type { AnswerView, AskView } from "@/lib/types.ts";
-import { type Common, LetRead, LinkOut, Made, Reads, Still, Sure, useReads } from "./FamilyParts.tsx";
+import { IDEAS } from "@/lib/ideas.ts";
+import { READ_CONSENT } from "@/lib/gate.ts";
+import { readClipLive } from "@/lib/live.ts";
+import { agreed, type Common, KeepLink, LetRead, LinkOut, livePass, Made, Nudge, Reads, Still, Sure, upload, useReads } from "./FamilyParts.tsx";
 import type { Place } from "./FamilyPage.tsx";
-import { CantFilm, openCamera } from "./Film.tsx";
-import { Danger } from "./parts.tsx";
+import { CantFilm, openCamera, type Take } from "./Film.tsx";
+import { Danger, Terms } from "./parts.tsx";
 import { SignedClip } from "./SignedClip.tsx";
 
 type P = Common & { setPlace: (p: Place) => void; film: boolean };
 
 /** The family's side: one question, and everything already answered. */
 export function AskSide({ v, act, src, setPlace, film, error }: P) {
-  const [text, setText] = useState(""), [link, setLink] = useState(""), [busy, setBusy] = useState(false), drafts = v.asks.filter((q) => q.state === "draft"), sent = v.asks.filter((q) => q.state !== "draft");
+  const [text, setText] = useState(""), [link, setLink] = useState(""), [busy, setBusy] = useState(false), [live, setLive] = useState(false), drafts = v.asks.filter((q) => q.state === "draft"), sent = v.asks.filter((q) => q.state !== "draft");
+  useEffect(() => setLive(agreed.get()), []);
+  const known = [...v.answers.map((a) => a.question), ...v.asks.map((q) => q.text)], ideas = IDEAS.filter((i) => !known.includes(i)).slice(0, 4);
   const ready = async (id: string) => { setBusy(true); const b = await act({ action: "ready", id }); setBusy(false); if (b) setPlace({ at: "ask", id: String(b.made) }); };
   return <><section className="asktop"><h1 tabIndex={-1}>Ask {v.teller} anything.</h1>{error}
       {v.ready.length > 0 && <div className="readyasks"><h2>Pick a signed question</h2><ul>{v.ready.map((r) => <li key={r.id}><button disabled={busy} onClick={() => ready(r.id)}><Still src={src(r.id)} /><span>“{r.text}”</span></button></li>)}</ul></div>}
-      <div className="row">{film && <button className={v.ready.length ? "btn line" : "btn yellow big"} onClick={() => setPlace({ at: "film", to: { kind: "ask" } })}>Sign your question</button>}</div>{!film && <CantFilm />}
-      <form className="typeask" onSubmit={(e) => { e.preventDefault(); if (text.trim()) setPlace({ at: "ask", text: text.trim() }); }}><label htmlFor="ask">Or write it</label><div className="row"><input id="ask" type="text" maxLength={300} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn line" disabled={!text.trim()}>Ask</button></div></form></section>
+      <div className="row">{film && <button className={v.ready.length ? "btn line" : "btn yellow big"} onClick={() => setPlace({ at: "film", to: { kind: "ask" } })}>Sign your question</button>}</div>{film && v.canLive && <label className="check"><input type="checkbox" checked={live} onChange={(e) => { setLive(e.target.checked); agreed.set(e.target.checked); }} /><span>Let IRIS read while I sign. My camera picture goes to Sign-Speak, only while I film a question. I am 18 or over, and I agree to Sign-Speak&apos;s <Terms />.</span></label>}{!film && <CantFilm />}
+      <form className="typeask" onSubmit={(e) => { e.preventDefault(); if (text.trim()) setPlace({ at: "ask", text: text.trim() }); }}><label htmlFor="ask">Or write it</label><div className="row"><input id="ask" type="text" maxLength={300} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn line" disabled={!text.trim()}>Ask</button></div></form>
+      {ideas.length > 0 && !v.ready.length && <div><h2>Don&apos;t know what to ask?</h2><ul className="ideas">{ideas.map((i) => <li key={i}><button className="btn line" onClick={() => setPlace({ at: "ask", text: i })}>{i}</button></li>)}</ul></div>}</section>
     {!v.tellerJoined && <section className="panel"><h2>{v.teller} is not here yet</h2><p>Nobody answers without agreeing first. Send {v.teller} their own link.</p>{link ? <LinkOut link={link} name={v.teller} /> : <div className="row"><button className="btn yellow" onClick={async () => { const b = await act({ action: "invite-teller" }); if (b) setLink(`${location.origin}/f/${b.invite}`); }}>Get {v.teller}&apos;s link</button></div>}</section>}
     {(sent.length > 0 || drafts.length > 0) && <section><h2>Your questions</h2><ul className="asks">{[...sent, ...drafts].map((q) => <Mine key={q.id} q={q} v={v} act={act} setPlace={setPlace} />)}</ul></section>}
     <section><h2>{v.teller}&apos;s answers</h2>{v.answers.length ? <ul className="answers">{v.answers.map((a) => <li key={a.id}><button onClick={() => setPlace({ at: "answer", id: a.id })}><Still src={src(a.id)} /><span>{a.question}</span></button></li>)}</ul> : <p>None yet. Ask the first question.</p>}</section>
-    <section className="settings"><Sure label="Leave this page" sure="Your own films and questions will be deleted." onYes={() => act({ action: "leave" })} /></section></>;
+    <section className="settings"><KeepLink /><Sure label="Leave this page" sure="Your own films and questions will be deleted." onYes={() => act({ action: "leave" })} /></section></>;
 }
 function Mine({ q, v, act, setPlace }: { q: AskView; v: P["v"]; act: P["act"]; setPlace: P["setPlace"] }) {
   const forget = () => act({ action: "forget", id: q.id });
   return <li><p><b>{q.text ? `“${q.text}”` : "A question you signed"}</b></p>
     <p>{q.state === "answered" ? `${v.teller} answered you.` : q.state === "left" ? `${v.teller} left this one.` : q.state === "waiting" ? `${v.teller} has your question.` : "Not sent yet."}</p>
-    <div className="row">{q.state === "answered" && <button className="btn yellow" onClick={async () => { setPlace({ at: "answer", id: q.answer! }); await forget(); }}>Watch the answer</button>}{q.state === "draft" && <button className="btn line" onClick={() => setPlace({ at: "ask", id: q.id })}>Go on</button>}{q.state !== "answered" && <button className="btn link" onClick={forget}>{q.state === "left" ? "OK" : "Take it back"}</button>}</div></li>;
+    <div className="row">{q.state === "answered" && <button className="btn yellow" onClick={async () => { setPlace({ at: "answer", id: q.answer! }); await forget(); }}>Watch the answer</button>}{q.state === "waiting" && <Nudge name={v.teller} text={`I asked you something on our page: “${q.text}”`} />}{q.state === "draft" && <button className="btn line" onClick={() => setPlace({ at: "ask", id: q.id })}>Go on</button>}{q.state !== "answered" && <button className="btn link" onClick={forget}>{q.state === "left" ? "OK" : "Take it back"}</button>}</div></li>;
 }
 
 /** Reads the question, offers what was answered before, and plays nothing until the person who asked says yes. */
-export function AskStep({ v, act, src, url, onView, error, back, setPlace, id, typed }: P & { id?: string; typed?: string }) {
-  const q = v.asks.find((x) => x.id === id), draft = q?.draft, [text, setText] = useState(typed ?? q?.text ?? ""), [found, setFound] = useState<{ ids: string[]; for: string } | null>(null), [busy, setBusy] = useState(false), read = draft?.state === "done" ? (draft.text ?? "") : "", used = useRef(false), result = useRef<HTMLHeadingElement>(null);
+export function AskStep({ v, act, src, url, onView, error, back, setPlace, id, typed, take }: P & { id?: string; typed?: string; take?: Take }) {
+  const q = v.asks.find((x) => x.id === id), draft = q?.draft, [text, setText] = useState(typed ?? take?.heard ?? q?.text ?? ""), [found, setFound] = useState<{ ids: string[]; for: string } | null>(null), [busy, setBusy] = useState(false), read = draft?.state === "done" ? (draft.text ?? "") : "", used = useRef(false), clip = useRef<HTMLVideoElement>(null), begun = useRef(false), [quick, setQuick] = useState<string | null>(null), [wrong, setWrong] = useState(""), result = useRef<HTMLHeadingElement>(null);
   useReads(id, draft, url, onView);
   const look = useCallback(async (t: string) => { setBusy(true); const b = await act({ action: "find", text: t }); setBusy(false); if (b) setFound({ ids: b.found as string[], for: t }); }, [act]);
-  useEffect(() => { if (used.current) return; const t = typed ?? read; if (t) { used.current = true; setText(t); void look(t); } }, [typed, read, look]);
+  useEffect(() => { if (used.current) return; const t = typed ?? take?.heard ?? read; if (t) { used.current = true; setText(t); void look(t); } }, [typed, take, read, look]);
+  useEffect(() => () => { if (take) URL.revokeObjectURL(take.url); }, [take]);
   useEffect(() => { if (found) result.current?.focus({ preventScroll: true }); }, [found]);
-  const changed = !!found && found.for !== text.trim(), hits = (found?.ids ?? []).flatMap((x) => v.answers.find((a) => a.id === x) ?? []), made = q?.made;
+  const changed = !!found && found.for !== text.trim(), hits = (found?.ids ?? []).flatMap((x) => v.answers.find((a) => a.id === x) ?? []), made = q?.made, canRead = !!q?.canRead;
+  /** The sample films: one tick for all of them. Live if there is a line, else as a file. */
+  const start = useCallback(async () => {
+    if (begun.current || !id) return; begun.current = true; let alive = true;
+    if (v.canLive && clip.current) try { setQuick(""); const h = await readClipLive(livePass(url), clip.current, setQuick, () => alive && !!clip.current); if (h.final.trim() && (await act({ action: "heard", id, text: h.final.trim() }))) return; } catch { /* The file way is slower, and always there. */ } finally { alive = false; setQuick(null); }
+    if (!(await act({ action: "read", id, consent: READ_CONSENT }))) begun.current = false;
+  }, [id, v.canLive, url, act]);
+  useEffect(() => { if (made && canRead && !draft && agreed.get()) void start(); }, [made, canRead, draft, start]);
   // The question has found its answer, so its film has no more work to do.
   const yes = async (a: AnswerView) => { setBusy(true); await act({ action: "meant", id: a.id, text: found!.for }); if (id) await act({ action: "forget", id }); setPlace({ at: "answer", id: a.id }); };
-  const send = async () => { setBusy(true); const b = await act({ action: "ask", id, text: text.trim() }); setBusy(false); if (b) back(); };
+  const send = async () => { setBusy(true); setWrong(""); let of = id;
+    // A question that was read live is stored only now, when somebody has to see it.
+    if (take) { const u = await upload(url, "ask", take); if ("error" in u) { setBusy(false); return setWrong(u.error); } of = u.made; onView(u.view); }
+    const b = await act({ action: "ask", id: of, text: text.trim() }); setBusy(false); if (b) back(); };
   const open = !id || !!draft || !q?.canRead;
   return <>{inDanger(text) && <Danger />}<section className="panel wide"><h1 tabIndex={-1}>Your question</h1>{error}
-    {id && <div className="askfilm"><SignedClip src={src(id)} poster={src(id) + "?poster"} label="Your signed question" autoPlay /><Made made={made} /></div>}
-    {id && !draft && q?.canRead && <LetRead id={id} label="Read my question" act={act} made={made} />}<Reads r={draft} />
+    {id && <div className="askfilm"><SignedClip src={src(id)} poster={src(id) + "?poster"} label="Your signed question" ref={clip} busy={quick !== null} loop={draft?.state === "working"} autoPlay={!(made && v.canLive)} /><Made made={made} /></div>}{take && <div className="askfilm"><SignedClip src={take.url} label="Your signed question" autoPlay /><p className="irisread">IRIS read: <b>“{take.heard}”</b></p><button className="btn link" onClick={() => setPlace({ at: "film", to: { kind: "ask" } })}>Film it again</button></div>}{quick !== null && <p className="irisread">{quick ? <b>“{quick}”</b> : "IRIS is watching…"}</p>}
+    {id && !draft && q?.canRead && quick === null && !(made && !error && (begun.current || agreed.get())) && <LetRead id={id} label="Read my question" act={made ? async () => { await start(); return {}; } : act} made={made} />}<Reads r={draft} />
     {id && !q?.canRead && !draft && <p>IRIS stays off for people&apos;s own films until Sign-Speak approves this app. Please write what you signed.</p>}
-    {open && draft?.state !== "working" && <form onSubmit={(e) => { e.preventDefault(); void look(text.trim()); }}><label htmlFor="q">{read ? "Not quite right? Change it here." : "In English"}</label><textarea id="q" rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />{(!found || changed) && <div className="row"><button className="btn yellow" disabled={busy || !text.trim()}>Find the answer</button></div>}</form>}
+    {open && draft?.state !== "working" && <form onSubmit={(e) => { e.preventDefault(); void look(text.trim()); }}><label htmlFor="q">{read || take ? "Not quite right? Change it here." : "In English"}</label><textarea id="q" rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />{(!found || changed) && <div className="row"><button className="btn yellow" disabled={busy || !text.trim()}>Find the answer</button></div>}</form>}
     {id && !draft && q?.canRead && <details><summary>I would rather write it</summary><form onSubmit={(e) => { e.preventDefault(); void look(text.trim()); }}><label htmlFor="q2">In English</label><textarea id="q2" rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} /><div className="row"><button className="btn line" disabled={busy || !text.trim()}>Find the answer</button></div></form></details>}
     {found && !changed && <div className="found"><h2 ref={result} tabIndex={-1}>{hits.length ? (hits.length > 1 ? "Did you mean one of these?" : "Did you mean this?") : `${v.teller} hasn't answered this yet.`}</h2>
       {hits.length > 0 && <ul className="answers">{hits.map((a) => <li key={a.id}><button disabled={busy} onClick={() => yes(a)}><Still src={src(a.id)} /><span>{a.question}</span><b className="btn yellow">Yes, play it</b></button></li>)}</ul>}
-      <div className="row"><button className={hits.length ? "btn line big" : "btn yellow big"} disabled={busy} onClick={send}>{hits.length ? `No. Ask ${v.teller}` : `Ask ${v.teller}`}</button></div><p>{v.teller} gets your words{id ? " and your film" : ""}, and can answer or leave it. An answer is for the whole family.</p></div>}
+      <div className="row"><button className={hits.length ? "btn line big" : "btn yellow big"} disabled={busy} onClick={send}>{hits.length ? `No. Ask ${v.teller}` : `Ask ${v.teller}`}</button></div><p>{v.teller} gets your words{id || take ? " and your film" : ""}, and can answer or leave it. An answer is for the whole family.</p>{wrong && <p className="notice" role="alert"><b>{wrong}</b></p>}</div>}
     <div className="row"><button className="btn link" onClick={back}>Back</button></div></section></>;
 }
 

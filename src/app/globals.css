@@ -110,7 +110,7 @@ video[data-flip="true"] { transform: scaleX(-1); }
 /* The lesson is large. The mirror is small, and never on top of the hands. */
 .lesson { display: grid; grid-template-columns: 2.2fr 1fr; gap: 1.2rem; align-items: start; margin-top: 1rem; } .lesson[data-mirror="false"] { grid-template-columns: minmax(0, 56rem); } .mirror video { transform: scaleX(-1); border-radius: 6px; border: 3px solid var(--yellow); }
 .learn .small { margin-top: 0.8rem; }
-.counts { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 1.5rem; max-width: 36rem; } .counts dd { font-weight: 700; }
+.counts { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 1.5rem; max-width: 36rem; } .counts dd { font-weight: 700; } .doc .counts { margin-block: 1rem; }
 .doc.wide > * { max-width: none; } .doc ol.steps { gap: 0.6rem; }
 
 /* A family's page */
@@ -139,3 +139,4 @@ video[data-flip="true"] { transform: scaleX(-1); }
   .btn.big { width: 100%; text-align: center; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+progress:not([value]) { width: 10rem; height: 0.8rem; accent-color: currentColor; vertical-align: middle; } .settings .invite h2 { font-size: 1.2rem; } .settings .invite .row { margin-top: 0; } .asktop .check { max-width: 46rem; }

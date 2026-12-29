@@ -121,7 +121,7 @@ export async function familyView(w: Who): Promise<FamilyView> {
   })).sort(byTime);
   const asks = Object.entries(f.asks).filter(([, q]) => (teller ? q.sent && !q.left && !q.answer : q.by === me)).map(([id, q]): AskView => ({ id, text: q.text, by: name(q.by), at: q.sent ?? q.at, film: !!q.film, made: q.film?.made, canRead: !teller && mayRead(f, q.film), draft: teller ? undefined : read(f, id, q.film), state: q.answer ? "answered" : q.left ? "left" : q.sent ? "waiting" : "draft", answer: q.answer })).sort(byTime);
   const ready = f.meta.sample ? (await sampleFilms()).filter((s) => s.kind === (teller ? "later" : "ask")).map((s) => ({ id: s.id, text: s.question })) : [];
-  return { role: person.role, me: person.name, teller: f.meta.teller, tellerJoined: Object.values(f.people).some((p) => p.role === "teller" && p.hash), sample: !!f.meta.sample, answers, asks, ready,
+  return { role: person.role, me: person.name, teller: f.meta.teller, tellerJoined: Object.values(f.people).some((p) => p.role === "teller" && p.hash), sample: !!f.meta.sample, canLive: mayReadPeople(switches()), answers, asks, ready,
     people: teller ? Object.entries(f.people).filter(([, p]) => p.role !== "teller").map(([id, p]) => ({ id, name: p.name, joined: !!p.hash })) : [] };
 }
 /** The film behind an id, only if this person's own page shows it. */

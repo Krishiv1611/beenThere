@@ -2,14 +2,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FamilyView } from "@/lib/types.ts";
 import { AskSide, AskStep, Lesson, WatchAnswer } from "./FamilyAsk.tsx";
-import { FAMILY_AGREE, type Act } from "./FamilyParts.tsx";
+import { agreed, FAMILY_AGREE, livePass, upload, type Act } from "./FamilyParts.tsx";
+import { listen } from "@/lib/live.ts";
 import { TellSide, WordsStep } from "./FamilyTell.tsx";
 import { canFilm, Film, type Take } from "./Film.tsx";
 import { SignedClip } from "./SignedClip.tsx";
 
 type Invite = { role: "invite"; name: string; answers: boolean; teller: string };
 type FilmFor = { kind: "ask" } | { kind: "answer"; ask?: string; question?: string } | { kind: "back"; answer: string };
-export type Place = { at: "page" } | { at: "film"; to: FilmFor } | { at: "check"; to: FilmFor; take: Take } | { at: "ask"; id?: string; text?: string } | { at: "answer"; id: string } | { at: "lesson"; id: string } | { at: "words"; id: string };
+export type Place = { at: "page" } | { at: "film"; to: FilmFor } | { at: "check"; to: FilmFor; take: Take } | { at: "ask"; id?: string; text?: string; take?: Take } | { at: "answer"; id: string } | { at: "lesson"; id: string } | { at: "words"; id: string };
 const both = (token: string): { teller: string; family: string } | null => { try { const x = JSON.parse(sessionStorage.getItem("sample") ?? "null"); return x && [x.teller, x.family].includes(token) ? x : null; } catch { return null; } };
 
 export function FamilyPage({ token, agreement }: { token: string; agreement: string }) {
@@ -33,9 +34,9 @@ export function FamilyPage({ token, agreement }: { token: string; agreement: str
   return <main id="main" ref={main}>
     {pair && place.at === "page" && <section className="switch" aria-label="Sample family"><p><b>Sample family.</b> We wrote the words, and computer-generated signers sign them. In a real family, every film is the person themselves.</p><div className="row"><a className="btn line" aria-current={!teller ? "page" : undefined} href={`/f/${pair.family}`}>You are Sam</a><a className="btn line" aria-current={teller ? "page" : undefined} href={`/f/${pair.teller}`}>You are {v.teller}</a></div></section>}
     {place.at === "page" && (teller ? <TellSide {...common} /> : <AskSide {...common} />)}
-    {place.at === "film" && <Film title={say(place.to)} max={place.to.kind === "answer" ? 40 : 15} onClose={() => cancel(place.to)} onTake={(take) => setPlace({ at: "check", to: place.to, take })} />}
+    {place.at === "film" && <Film title={say(place.to)} max={place.to.kind === "answer" ? 40 : 15} onClose={() => cancel(place.to)} listen={place.to.kind === "ask" && v.canLive && agreed.get() ? (track, onText) => listen(track, livePass(url), onText) : undefined} onTake={(take) => setPlace(take.heard ? { at: "ask", take } : { at: "check", to: place.to, take })} />}
     {place.at === "check" && <Check to={place.to} take={place.take} v={v} url={url} act={act} onView={setV} again={() => setPlace({ at: "film", to: place.to })} cancel={() => cancel(place.to)} next={(id) => setPlace(place.to.kind === "ask" ? { at: "ask", id } : place.to.kind === "answer" ? { at: "words", id } : { at: "answer", id: place.to.answer })} />}
-    {place.at === "ask" && <AskStep {...common} key={place.id ?? "typed"} id={place.id} typed={place.text} />}
+    {place.at === "ask" && <AskStep {...common} key={place.id ?? place.take?.url ?? "typed"} id={place.id} typed={place.text} take={place.take} />}
     {place.at === "answer" && answer && <WatchAnswer {...common} a={answer} />}
     {place.at === "lesson" && answer && <Lesson {...common} a={answer} />}
     {place.at === "words" && answer && <WordsStep {...common} a={answer} />}
@@ -58,9 +59,8 @@ function Check({ to, take, v, url, act, onView, again, cancel, next }: { to: Fil
   useEffect(() => () => { stop.current?.abort(); URL.revokeObjectURL(take.url); }, [take.url]);
   const use = async () => {
     setBusy(true); setMsg("Saving. Please keep this page open."); stop.current = new AbortController();
-    const f = new FormData(); f.set("video", take.video, "film.mp4"); f.set("poster", take.poster, "film.jpg"); f.set("seconds", take.seconds.toFixed(1)); if (to.kind === "answer" && to.question) f.set("question", to.question);
-    const of = to.kind === "answer" ? to.ask : to.kind === "back" ? to.answer : undefined, r = await fetch(`${url}/film?for=${to.kind}${of ? `:${of}` : ""}`, { method: "POST", body: f, signal: stop.current.signal }).catch(() => null); if (stop.current.signal.aborted) return;
-    const b = await r?.json().catch(() => null); if (!r?.ok) { setBusy(false); return setMsg(b?.error ?? "That did not arrive. Your film is still here. Please try again."); }
+    const of = to.kind === "answer" ? to.ask : to.kind === "back" ? to.answer : undefined, b = await upload(url, `${to.kind}${of ? `:${of}` : ""}`, take, to.kind === "answer" ? to.question : undefined, stop.current.signal); if (stop.current.signal.aborted) return;
+    if ("error" in b) { setBusy(false); return setMsg(b.error); }
     onView(b.view); if (to.kind === "back" && !(await act({ action: "send-back", id: b.made }))) return setBusy(false); next(b.made);
   };
   return <section className="watch"><h1 tabIndex={-1}>Watch it first</h1><div className="one"><SignedClip src={take.url} label="Your film" autoPlay loop /><p>You. Nothing has been sent.</p></div><p className="note" role={msg && !busy ? "alert" : "status"}>{msg}</p>

@@ -33,6 +33,10 @@ export const startReading = (video: Uint8Array, mime: string, key: string, model
 
 export const getReading = (id: string) => call<Job>(`/sign/translations/${encodeURIComponent(id)}`);
 
+/** One-use pass, so the browser can open a live line without seeing our key. Two models give two readings: a quick one while signing, and a final one. */
+export const liveSecret = () =>
+  call<{ client_secret: { value: string }; ice_servers: RTCIceServer[] }>("/realtime/client_secrets", { method: "POST", json: { expires_after_seconds: 60, session: { modalities: ["slr"], slr: { model: "iris.5.glance", fps: 30, interim: { model: "iris.5.glimpse", rate_hz: 3 } } } } });
+
 /** Makes a labelled, computer-generated signer. Used only for test clips, never to answer anybody. */
 export const startGeneration = (text: string, avatar: string, key: string) =>
   call<Job & { output?: { url?: string } }>("/sign/generations", { method: "POST", headers: { "Idempotency-Key": key }, json: { model: "slg.3.md", avatar, input: { text } } });

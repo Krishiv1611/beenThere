@@ -13,6 +13,7 @@
     "pairs": "tsx scripts/pairs.ts",
     "family": "tsx scripts/family.ts",
     "search-test": "tsx scripts/search-test.ts",
+    "iris-test": "tsx scripts/iris-test.ts",
     "try-test": "node scripts/try-test.mjs",
     "tries": "node scripts/tries.mjs",
     "check:live": "node scripts/check-live.mjs",

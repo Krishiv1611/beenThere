@@ -6,6 +6,8 @@ A Deaf parent signs short answers in their own words: the soup, how they met Dad
 
 **AI never makes them up.** It reads the question. It does not sign, finish sentences or guess for anybody.
 
+Products such as [StoryFile](https://storyfile.com/) let families talk to recorded answers of people who speak. We looked for one that works in a sign language and found none.
+
 An entry for the Sign-Speak IRIS 5 Hackathon, December 2026. Written on or after December 28, 2026.
 
 **Status:** the app works on our own computer. No Deaf family has used it yet. The sample family is computer-generated and says so on every screen. Made by three hearing people who don't sign.
@@ -24,6 +26,7 @@ An entry for the Sign-Speak IRIS 5 Hackathon, December 2026. Written on or after
 |---|---|
 | Tell | The parent films an answer, up to 40 seconds. IRIS can draft the English. The parent corrects it, and only then the family can see it |
 | Ask | Somebody signs a question, or writes it. After their tick for that one film, our server sends exactly that file to `POST /sign/translations` with `iris.5.glance`. No hint goes with it. They see what IRIS read and can change it |
+| Ask live | After Sign-Speak's approval, IRIS can also read during the filming ([`src/lib/live.ts`](src/lib/live.ts), WebRTC). Words appear while you sign, and the question is stored only if the parent has to see it. If the line fails, the film goes the slower way |
 | Find | [`src/lib/search.ts`](src/lib/search.ts) compares the words with answers the parent has shown, on our own server. It offers at most three, or none. Nothing plays before a yes. A confirmed question is remembered, so the same words find it next time |
 | Not answered | The parent gets the question with its film, and answers or leaves it, without giving a reason |
 | Sign it back | Learn the parent's sentence from their film, and sign it to them. Only they decide: "I understood you", or "Not yet" |
@@ -57,6 +60,7 @@ npm run dev                    # http://localhost:3210
 ```
 npm test                                # who may see what, the gate, the numbers
 npm run build && npm run test:family    # a whole family in real Chrome with a fake camera, and accessibility rules
+npm run iris-test                       # 28 signed questions through IRIS and the search. Uses credit. Results: content/iris-questions.json
 npm run search-test                     # does the search find her answer? Prints every miss
 npm run test:pair      # two people in real Chrome with a fake camera, and accessibility rules
 npm run test:online                     # online storage, with stand-ins (needs openssl)

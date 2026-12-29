@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import { inDanger } from "@/lib/danger.ts";
 import type { AnswerView } from "@/lib/types.ts";
-import { type Common, LetRead, LinkOut, Made, Reads, Still, Sure, useReads } from "./FamilyParts.tsx";
+import { IDEAS } from "@/lib/ideas.ts";
+import { type Common, KeepLink, LetRead, LinkOut, Made, Nudge, Reads, Still, Sure, useReads } from "./FamilyParts.tsx";
 import type { Place } from "./FamilyPage.tsx";
 import { CantFilm } from "./Film.tsx";
 import { Danger } from "./parts.tsx";
 import { SignedClip } from "./SignedClip.tsx";
 
 type P = Common & { setPlace: (p: Place) => void; film: boolean };
-const IDEAS = ["What were you like when you were little?", "How did you get your name sign?", "What food makes you think of home?", "What was your first job?", "Who taught you to sign?", "What is the funniest thing I ever did?", "What do you do when you're scared?", "What did you think when you first saw me?"];
 
 /** The side of the person who answers. Nothing here has a number to reach or a time to keep. */
 export function TellSide({ v, act, src, setPlace, film, error }: P) {
@@ -23,10 +23,10 @@ export function TellSide({ v, act, src, setPlace, film, error }: P) {
     {backs.length > 0 && <section><h2>They signed it back to you</h2><ul className="answers">{backs.map(({ a, b }) => <li key={b.id}><SignedClip src={src(b.id)} poster={src(b.id) + "?poster"} label={`${b.by} signs your words back`} /><p>{b.by}, about “{a.question}”</p><div className="row"><button className="btn yellow" onClick={() => act({ action: "verdict", id: b.id, value: "understood" })}>I understood you</button><button className="btn line" onClick={() => act({ action: "verdict", id: b.id, value: "not-yet" })}>Not yet</button></div></li>)}</ul></section>}
     <section><h2>Tell them something nobody asked</h2><ul className="ideas">{ideas.map((i) => <li key={i}><button className="btn line" disabled={!film} onClick={() => setPlace({ at: "film", to: { kind: "answer", question: i } })}>{i}</button></li>)}</ul>
       <form className="typeask" onSubmit={(e) => { e.preventDefault(); if (own.trim()) setPlace({ at: "film", to: { kind: "answer", question: own.trim() } }); }}><label htmlFor="own">Or your own. What question does it answer?</label><div className="row"><input id="own" type="text" maxLength={200} autoComplete="off" value={own} onChange={(e) => setOwn(e.target.value)} /><button className="btn ink" disabled={!film || !own.trim()}>Film it</button></div></form></section>
-    <section><h2>Your answers</h2>{v.answers.length ? <ul className="answers">{v.answers.map((a) => <li key={a.id}><Still src={src(a.id)} /><p><b>{a.question}</b></p><p>{a.shown ? `“${a.english}”` : "Only you can see this one."}</p>{a.backs.filter((b) => b.verdict).map((b) => <div key={b.id}><p>{b.by} signed it back. You said: {b.verdict === "understood" ? "I understood you." : "Not yet."}</p><Reads r={b.reading} /></div>)}<div className="row"><button className="btn line" onClick={() => setPlace({ at: "words", id: a.id })}>{a.shown ? "Watch or change" : "Finish it"}</button>{a.shown && <button className="btn link" onClick={() => act({ action: "hide", id: a.id })}>Hide</button>}<Sure label="Delete" sure="Delete this film for everybody?" onYes={() => act({ action: "delete", id: a.id })} /></div></li>)}</ul> : <p>None yet. Short is good: up to 40 seconds.</p>}</section>
+    <section><h2>Your answers</h2>{v.answers.length ? <ul className="answers">{v.answers.map((a) => <li key={a.id}><Still src={src(a.id)} /><p><b>{a.question}</b></p><p>{a.shown ? `“${a.english}”` : "Only you can see this one."}</p>{a.backs.filter((b) => b.verdict).map((b) => <div key={b.id}><p>{b.by} signed it back. You said: {b.verdict === "understood" ? "I understood you." : "Not yet."}</p><Reads r={b.reading} /></div>)}<div className="row"><button className="btn line" onClick={() => setPlace({ at: "words", id: a.id })}>{a.shown ? "Watch or change" : "Finish it"}</button>{a.shown && a.askedBy && <Nudge name={a.askedBy} text={`I answered you on our page: “${a.question}”`} />}{a.shown && <button className="btn link" onClick={() => act({ action: "hide", id: a.id })}>Hide</button>}<a href={src(a.id)} download={`${a.question.replace(/[^\p{L}\p{N} ]/gu, "")}.mp4`}>Save the film</a><Sure label="Delete" sure="Delete this film for everybody?" onYes={() => act({ action: "delete", id: a.id })} /></div></li>)}</ul> : <p>None yet. Short is good: up to 40 seconds.</p>}</section>
     <section className="settings"><h2>Your family</h2>{v.people.length > 0 && <ul className="people">{v.people.map((p) => <li key={p.id}><b>{p.name}</b> {!p.joined && "has not opened the link yet."} <button className="btn link" onClick={() => invite({ action: "reinvite", id: p.id }, p.name)}>New link</button><Sure label="Take off this page" sure={`Take ${p.name} off, and delete their films?`} onYes={() => act({ action: "remove", id: p.id })} /></li>)}</ul>}
       {link ? <LinkOut link={link.link} name={link.name} /> : null}<form className="typeask" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void invite({ action: "invite", name }, name.trim()); }}><label htmlFor="who">Who else may ask you?</label><div className="row"><input id="who" type="text" maxLength={40} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /><button className="btn ink" disabled={!name.trim()}>Get their link</button></div></form>
-      <Sure label="Delete everything" sure="Every film, question and link of this page will be deleted. It can't be undone." onYes={() => act({ action: "delete-all" })} /></section></>;
+      <KeepLink /><Sure label="Delete everything" sure="Every film, question and link of this page will be deleted. It can't be undone." onYes={() => act({ action: "delete-all" })} /></section></>;
 }
 
 /** The English is theirs. IRIS may write a first draft, and the person corrects it before anybody can find it. */
