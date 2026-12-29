@@ -157,6 +157,7 @@ footer :focus-visible { outline-color: var(--yellow); box-shadow: none; }
 .table { overflow-x: auto; max-width: 100%; }
 table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: 0.7rem 1rem 0.7rem 0; border-top: 2px solid var(--teal); } th { font-weight: 700; }
 .doc .review h2 { font-size: 1.1rem; margin: 0; } .review { border-top: 6px solid var(--teal); padding-top: 1rem; margin-top: 2.4rem; display: grid; gap: 0.9rem; }
+a.btn.next { display: inline-flex; align-items: center; text-decoration: none; } .review { scroll-margin-top: 1rem; }
 .review video { max-height: 60vh; object-fit: contain; }
 .state { font-weight: 700; } .state.yes { background: var(--teal); color: var(--white); padding: 0.4rem 0.8rem; border-radius: 4px; justify-self: start; }
 fieldset { border: 2px solid var(--teal); border-radius: 6px; padding: 0.8rem 1rem; } fieldset label { display: inline-flex; gap: 0.5rem; align-items: center; min-height: 44px; margin-right: 1.4rem; } fieldset input { width: 22px; height: 22px; accent-color: var(--teal); }

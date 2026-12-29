@@ -14,9 +14,11 @@ async function view(token: string) {
     const a = f.lib.answers.find((x) => x.clipId === clipId);
     return f.lib.questions.find((q) => q.id === a?.questionId)?.text ?? null;
   };
+  // Which of our twelve a signed question is, so nobody has to guess from the picture.
+  const listed = (clipId: string) => f.lib.questions.find((q) => q.source === "list" && [`list-${q.id}`, `list-${f.person.id}-${q.id}`].includes(clipId))?.text ?? null;
   return { name: f.person.name, about: f.person.about, hidden: !!hidden[f.person.id], clips: f.clips.map((c) => {
     const r = reviews[c.id], d = c.drafts.at(-1);
-    return { id: c.id, kind: c.kind, asked: asked(c.id), consent: c.consent, review: r ?? null, approved: isApproved(c, r),
+    return { id: c.id, kind: c.kind, asked: asked(c.id), listed: listed(c.id), consent: c.consent, review: r ?? null, approved: isApproved(c, r),
       // Their own English comes first. IRIS's reading is only shown after that, so it cannot lead them.
       draft: d && r?.english ? { text: d.text, at: d.at } : null, draftWaiting: !!d && !r?.english };
   }) };
