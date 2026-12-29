@@ -33,7 +33,7 @@ try {
   // She tells something nobody asked. IRIS drafts, she corrects.
   await mom.locator("#own").fill("How do I make your soup?"); await press(mom, "Film it"); await film(mom); await look(mom, "06-watch-first"); await press(mom, "Use this film"); await see(mom, "What did you say, in English?");
   const a1 = (await view(token(mom))).answers[0].id; check("the child sees nothing before she shows it", (await view(token(sam))).answers.length === 0 && (await fetch(`${U}/api/family/${token(sam)}/media/${a1}`)).status === 404);
-  await willRead(mom, a1, "Cook the onion slow."); await mom.locator("summary").click(); await mom.getByRole("checkbox").check(); await press(mom, "Write a draft"); await see(mom, "IRIS read:"); check("IRIS's words start her draft", (await mom.locator("#en").inputValue()) === "Cook the onion slow."); await mom.locator("#en").fill("Cook the onions slowly. Then add the water."); await look(mom, "07-her-words"); await press(mom, "Show it to my family"); await see(mom, "Nobody is waiting for you.");
+  await willRead(mom, a1, "Cook the onion slow."); await mom.locator("summary").click(); check("she is told about the permanent licence before her film goes out", await mom.getByText("They keep a permanent licence to use it, also to train AI.").isVisible()); await mom.getByRole("checkbox").check(); await press(mom, "Write a draft"); await see(mom, "IRIS read:"); check("IRIS's words start her draft", (await mom.locator("#en").inputValue()) === "Cook the onion slow."); await mom.locator("#en").fill("Cook the onions slowly. Then add the water."); await look(mom, "07-her-words"); await press(mom, "Show it to my family"); await see(mom, "Nobody is waiting for you.");
   check("only the film goes to IRIS, without a hint", api.seen.reads.length === before + 1 && api.seen.reads.at(-1).keys === "data,input,mime_type,model" && !/soup|Mom/i.test(api.seen.reads.at(-1).body));
 
   // He signs a question that she answered: read, offered, played only after his yes.
@@ -49,6 +49,7 @@ try {
   await sam.locator("#ask").fill("Who first taught you to sign?"); await press(sam, "Ask"); await see(sam, "Did you mean this?"); check("next time, her answer is found", (await sam.locator(".found li").count()) === 1); await press(sam, "Back");
   await sam.locator("#ask").fill("Why are you and Aunt Rosa angry?"); await press(sam, "Ask"); await press(sam, "Ask Mom"); await see(sam, "Mom has your question."); await mom.reload(); await press(mom, "Leave it"); await see(mom, "Nobody is waiting for you."); await sam.reload(); await see(sam, "Mom left this one."); await sam.locator("#ask").fill("I want to die"); await press(sam, "Ask"); await see(sam, "988 has help in ASL"); await press(sam, "Back");
 
+  check("he is told the same before he signs live", await sam.getByText("They keep a permanent licence to use it, also to train AI.").isVisible());
   // The live line is down here. His question must still get through, as a film.
   await sam.getByRole("checkbox").check(); await press(sam, "Sign your question"); await film(sam); check("the live line was tried", api.seen.other > 0); await press(sam, "Use this film"); await see(sam, "Read my question"); await press(sam, "Back"); await press(sam, "Take it back");
 

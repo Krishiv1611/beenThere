@@ -16,6 +16,7 @@
     "iris-test": "tsx scripts/iris-test.ts",
     "try-test": "node scripts/try-test.mjs",
     "tries": "node scripts/tries.mjs",
+    "approval-pdf": "node scripts/approval-pdf.mjs",
     "check:live": "node scripts/check-live.mjs",
     "test:family": "node tests/browser/family.mjs",
     "test:pair": "node tests/browser/pair.mjs",

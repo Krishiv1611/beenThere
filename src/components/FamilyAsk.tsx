@@ -5,7 +5,7 @@ import type { AnswerView, AskView } from "@/lib/types.ts";
 import { IDEAS } from "@/lib/ideas.ts";
 import { READ_CONSENT } from "@/lib/gate.ts";
 import { readClipLive } from "@/lib/live.ts";
-import { agreed, type Common, KeepLink, LetRead, LinkOut, livePass, Made, Nudge, Reads, Still, Sure, upload, useReads } from "./FamilyParts.tsx";
+import { agreed, type Common, KeepLink, Keeps, LetRead, LinkOut, livePass, Made, Nudge, Reads, Still, Sure, upload, useReads } from "./FamilyParts.tsx";
 import type { Place } from "./FamilyPage.tsx";
 import { CantFilm, openCamera, type Take } from "./Film.tsx";
 import { Danger, Terms } from "./parts.tsx";
@@ -21,7 +21,7 @@ export function AskSide({ v, act, src, setPlace, film, error }: P) {
   const ready = async (id: string) => { setBusy(true); const b = await act({ action: "ready", id }); setBusy(false); if (b) setPlace({ at: "ask", id: String(b.made) }); };
   return <><section className="asktop"><h1 tabIndex={-1}>Ask {v.teller} anything.</h1>{error}
       {v.ready.length > 0 && <div className="readyasks"><h2>Pick a signed question</h2><ul>{v.ready.map((r) => <li key={r.id}><button disabled={busy} onClick={() => ready(r.id)}><Still src={src(r.id)} /><span>“{r.text}”</span></button></li>)}</ul></div>}
-      <div className="row">{film && <button className={v.ready.length ? "btn line" : "btn yellow big"} onClick={() => setPlace({ at: "film", to: { kind: "ask" } })}>Sign your question</button>}</div>{film && v.canLive && <label className="check"><input type="checkbox" checked={live} onChange={(e) => { setLive(e.target.checked); agreed.set(e.target.checked); }} /><span>Let IRIS read while I sign. My camera picture goes to Sign-Speak, only while I film a question. I am 18 or over, and I agree to Sign-Speak&apos;s <Terms />.</span></label>}{!film && <CantFilm />}
+      <div className="row">{film && <button className={v.ready.length ? "btn line" : "btn yellow big"} onClick={() => setPlace({ at: "film", to: { kind: "ask" } })}>Sign your question</button>}</div>{film && v.canLive && <label className="check"><input type="checkbox" checked={live} onChange={(e) => { setLive(e.target.checked); agreed.set(e.target.checked); }} /><span>Let IRIS 5 read while I sign. While I film a question, my camera picture goes to Sign-Speak, a US company. <Keeps />I am 18 or over, and I agree to their <Terms />.</span></label>}{!film && <CantFilm />}
       <form className="typeask" onSubmit={(e) => { e.preventDefault(); if (text.trim()) setPlace({ at: "ask", text: text.trim() }); }}><label htmlFor="ask">Or write it</label><div className="row"><input id="ask" type="text" maxLength={300} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn line" disabled={!text.trim()}>Ask</button></div></form>
       {ideas.length > 0 && !v.ready.length && <div><h2>Don&apos;t know what to ask?</h2><ul className="ideas">{ideas.map((i) => <li key={i}><button className="btn line" onClick={() => setPlace({ at: "ask", text: i })}>{i}</button></li>)}</ul></div>}</section>
     {!v.tellerJoined && <section className="panel"><h2>{v.teller} is not here yet</h2><p>Nobody answers without agreeing first. Send {v.teller} their own link.</p>{link ? <LinkOut link={link} name={v.teller} /> : <div className="row"><button className="btn yellow" onClick={async () => { const b = await act({ action: "invite-teller" }); if (b) setLink(`${location.origin}/f/${b.invite}`); }}>Get {v.teller}&apos;s link</button></div>}</section>}
