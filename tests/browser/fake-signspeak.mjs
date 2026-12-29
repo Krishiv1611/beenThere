@@ -1,11 +1,14 @@
 // A stand-in for Sign-Speak so the whole flow can be tested without a key, credit or anyone's video.
+import { readFileSync } from "node:fs";
 import http from "node:http";
-export function fakeSignSpeak(port) {
+export function fakeSignSpeak(port, film) {
   const seen = { secrets: 0, files: [], live: true }; let n = 0;
   const srv = http.createServer((q, r) => {
     const parts = []; q.on("data", (d) => parts.push(d)); q.on("end", () => {
       const send = (s, b) => { r.writeHead(s, { "Content-Type": "application/json" }); r.end(JSON.stringify(b)); };
       if (q.url.endsWith("/realtime/client_secrets")) { seen.secrets++; return seen.live ? send(201, { client_secret: { value: "s8k_cs_test" }, ice_servers: [] }) : send(429, { error: { code: "too_many_waiting" } }); }
+      if (q.url.endsWith("/film.mp4")) { r.writeHead(200, { "Content-Type": "video/mp4" }); return r.end(readFileSync(film())); }
+      if (q.url.includes("/sign/generations")) return send(200, { id: "slg_t1", status: "completed", model: "slg-test", output: { url: `http://localhost:${port}/film.mp4` } });
       if (q.method === "POST") { const b = JSON.parse(Buffer.concat(parts)); seen.files.push({ mime: b.input.mime_type, bytes: Buffer.from(b.input.data, "base64").length, head: b.input.data.slice(0, 24) }); return send(202, { id: `slrtx_t${++n}`, status: "queued", model: b.model }); }
       send(200, { id: "slrtx_t1", status: "completed", model: "iris.5.glance-test", text: "Where should I sit in class?" });
     });

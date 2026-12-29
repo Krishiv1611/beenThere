@@ -9,7 +9,11 @@
  *   npm run library -- journey asked|sent|answered <question-id> [ISO time]
  *   npm run library -- journey helped ana video.mp4 yes|partly|no
  *   npm run library -- generated "Where should I sit?" where-to-sit            computer-generated test clip
+ *   npm run library -- ask "My interpreter did not come."                      computer-generated clip to ask with, tied to no question
+ *   npm run library -- ask-clip ana film.mp4 A                                 the same, signed by a real person
+ *   npm run library -- generated-set                                           every computer-generated clip the app can use, then run "read"
  *   npm run library -- read                                      save IRIS's reading of every clip that allows it
+ *   npm run library -- remove ask-1a2b3c4d                       takes one clip out of the app (names are in "status")
  *   npm run library -- hide|show ana      npm run library -- status      npm run library -- waiting
  *   npm run library -- answered <waiting-id> <question-id>        show an answer on a waiting question's private link
  */
@@ -59,6 +63,15 @@ const ab = (v?: string): Consent => { if (v !== "A" && v !== "B") throw new Erro
 const wait = async <T extends Job>(j: T, get: (id: string) => Promise<T>) => { for (let i = 0; i < 90 && (j.status === "queued" || j.status === "in_progress"); i++) { await new Promise((r) => setTimeout(r, 2000)); j = await get(j.id); } if (j.status !== "completed") throw new Error(`job ${j.status} ${j.error?.code ?? ""}`); return j; };
 const autoApprove = (c: Clip, english: string) => store().hset("reviews", c.id, { english, hash: approvalHash(c, english), at: new Date().toISOString() });
 
+/** A labelled, computer-generated signer. Only ever asks, never answers. */
+async function generate(text: string, id: string): Promise<Clip> {
+  if (!switches().hasKey || switches().off) throw new Error("Needs SIGN_SPEAK_API_KEY, and SIGN_SPEAK_OFF not set to yes");
+  if (!lib.people.some((p) => p.id === "generated")) lib.people.push({ id: "generated", name: "Computer-generated signer", about: "Not a person", notAPerson: "generated" });
+  const j = await wait(await startGeneration(text, "v2-subject-2", randomUUID()), getGeneration);
+  const r = await fetch(need(j.output?.url, "video from Sign-Speak")), tmp = mediaPath("generated.tmp.mp4"); mkdirSync(path.dirname(tmp), { recursive: true }); writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
+  const c = await addClip("generated", id, "question", tmp, "A"); rmSync(tmp); await autoApprove(c, text); return c;
+}
+
 switch (cmd) {
   case "samples": {
     if (lib.people.some((p) => !p.notAPerson)) throw new Error("Real people are loaded. Samples are only for an empty library.");
@@ -97,18 +110,30 @@ switch (cmd) {
     break;
   }
   case "generated": {
-    if (!switches().hasKey || switches().off) throw new Error("Needs SIGN_SPEAK_API_KEY, and SIGN_SPEAK_OFF not set to yes");
     const text = need(a[0], "the sentence"), qid = need(a[1], "question id"), q = lib.questions.find((x) => x.id === qid); if (!q) throw new Error("Unknown question");
-    if (!lib.people.some((p) => p.id === "generated")) lib.people.push({ id: "generated", name: "Computer-generated signer", about: "Not a person", notAPerson: "generated" });
-    const j = await wait(await startGeneration(text, "v2-subject-2", randomUUID()), getGeneration);
-    const r = await fetch(need(j.output?.url, "video from Sign-Speak")), tmp = mediaPath("generated.tmp.mp4"); mkdirSync(path.dirname(tmp), { recursive: true }); writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
-    const c = await addClip("generated", `generated-${qid}`, "question", tmp, "A"); rmSync(tmp); q.clipId = c.id; await autoApprove(c, text);
+    q.clipId = (await generate(text, `generated-${qid}`)).id;
+    break;
+  }
+  case "ask": { const text = need(a[0], "the sentence"); await generate(text, `ask-${sha256(text).slice(0, 8)}`); break; }
+  case "ask-clip": { const file = need(a[1], "file"); await addClip(a[0], `ask-${a[0]}-${sha256(readFileSync(file)).slice(0, 8)}`, "question", file, ab(a[2])); break; }
+  case "generated-set": {
+    // Asked in other words than our list on purpose. The last one has no answer, to show what happens then.
+    for (const text of ["My interpreter did not come to class. What do I do?", "Who do I email to get captions?", "I eat lunch alone every day. What can I do?", "Can I bring my dog to work?"]) {
+      const id = `ask-${sha256(text).slice(0, 8)}`; if (!lib.clips.some((c) => c.id === id)) { await generate(text, id); await saveLibrary(lib); console.log("made", text); }
+    }
+    // Never over a real person's clip.
+    for (const q of lib.questions) if (q.source === "list" && (!q.clipId || lib.people.find((p) => p.id === lib.clips.find((c) => c.id === q.clipId)?.personId)?.notAPerson === "placeholder")) { q.clipId = (await generate(q.text, `generated-${q.id}`)).id; await saveLibrary(lib); console.log("made", q.text); }
     break;
   }
   case "read": {
     const s = switches(), todo = lib.clips.filter((c) => c.kind === "question" && !c.drafts.length && clipMayBeRead(s, c, lib.people.find((p) => p.id === c.personId)!));
     console.log(`${todo.length} clips to read`);
     await Promise.all(todo.map(async (c) => { const t0 = Date.now(), j = await wait(await startReading(await clipBytes(c), "video/mp4", randomUUID(), "iris.5.gaze"), getReading); c.drafts.push({ text: j.text ?? "", model: j.model, at: new Date().toISOString(), source: "file" }); console.log(`${c.id}  ${((Date.now() - t0) / 1000).toFixed(0)}s  "${j.text}"`); }));
+    break;
+  }
+  case "remove": {
+    const id = need(a[0], "clip id"); if (!lib.clips.some((c) => c.id === id)) throw new Error(`Unknown clip: ${id}`);
+    lib.clips = lib.clips.filter((c) => c.id !== id); lib.answers = lib.answers.filter((x) => x.clipId !== id); lib.questions = lib.questions.filter((q) => !(q.source === "real" && q.clipId === id)); for (const q of lib.questions) if (q.clipId === id) delete q.clipId;
     break;
   }
   case "hide": await store().hset("hidden", need(a[0], "person id"), new Date().toISOString()); break;
@@ -119,10 +144,11 @@ switch (cmd) {
     const reviews = await getReviews(), hidden = await getHidden();
     console.log("switches", switches());
     for (const p of lib.people) { const cs = lib.clips.filter((c) => c.personId === p.id); console.log(`${p.id}: ${cs.length} clips, ${cs.filter((c) => isApproved(c, reviews[c.id])).length} approved${hidden[p.id] ? ", HIDDEN" : ""}${p.notAPerson ? `, ${p.notAPerson}` : ""}`); }
+    for (const c of lib.clips) if (!c.id.startsWith("sample-")) console.log(`  ${c.id}  ${c.kind}  ${reviews[c.id]?.english ?? "(no English yet)"}`);
     console.log(`questions with answers: ${new Set(lib.answers.map((x) => x.questionId)).size} of ${lib.questions.length}`);
     break;
   }
-  default: console.log("Commands: samples, person, answer, question, sign-list, howto, journey, generated, read, hide, show, waiting, answered, status"); process.exit(1);
+  default: console.log("Commands: samples, person, answer, question, sign-list, howto, journey, generated, ask, ask-clip, generated-set, read, remove, hide, show, waiting, answered, status"); process.exit(1);
 }
 if (!["status", "waiting", "hide", "show"].includes(cmd)) await saveLibrary(lib);
 console.log("done");

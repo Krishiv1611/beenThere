@@ -38,8 +38,10 @@ main > section, main > .notice, main > form { padding: 2.5rem max(1.25rem, calc(
 .tag { display: inline-block; font-size: 1rem; font-weight: 700; border: 2px dashed currentColor; border-radius: 4px; padding: 0 0.45rem; margin-top: 0.4rem; }
 
 /* First screen */
-.hero { background: var(--teal); color: var(--white); padding-bottom: 9rem !important; }
-.hero h1 { font-size: clamp(2.4rem, 6.4vw, 4.6rem); max-width: 17ch; }
+.hero { background: var(--teal); color: var(--white); padding-bottom: 9rem !important; display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 3rem; align-items: center; }
+.hero h1 { font-size: clamp(2.4rem, 5.6vw, 4rem); max-width: 17ch; }
+.hero > .seat svg { max-width: 17rem; }
+.card.star { color: var(--ink); width: 100%; border-color: var(--yellow); } .card.star img { max-height: 24rem; }
 .hero em { font-style: normal; color: var(--yellow); display: block; }
 .lead { font-size: clamp(1.15rem, 2.2vw, 1.4rem); margin-top: 1rem; }
 .hero .small { margin-top: 1rem; max-width: 46rem; }
@@ -48,10 +50,11 @@ main > section, main > .notice, main > form { padding: 2.5rem max(1.25rem, calc(
 .cards[data-n="1"] { grid-template-columns: minmax(0, 34rem); }
 .cards[data-n="2"] { grid-template-columns: repeat(2, 1fr); }
 .notice { background: var(--yellow); color: var(--ink); padding-block: 1.1rem !important; }
-.hero:has(+ .notice) { padding-bottom: 3rem !important; }
+.hero:not(:has(+ .cards)) { padding-bottom: 3rem !important; }
 .notice + .cards { padding-top: 2.5rem !important; }
 .card { display: flex; flex-direction: column; background: var(--white); border-radius: 6px; overflow: hidden; border: 2px solid var(--teal); }
 .card img { aspect-ratio: 4 / 5; object-fit: cover; }
+.cards.low .card img { aspect-ratio: 16 / 9; }
 .card-text { padding: 1rem 1.1rem 1.2rem; display: grid; gap: 0.35rem; align-content: start; }
 .card b { font-size: 1.25rem; line-height: 1.25; text-wrap: balance; }
 .card:hover { border-color: var(--ink); box-shadow: 0 0 0 4px var(--yellow); }
@@ -85,6 +88,9 @@ main > section, main > .notice, main > form { padding: 2.5rem max(1.25rem, calc(
 .words summary { font-weight: 700; cursor: pointer; min-height: 32px; }
 .words blockquote { white-space: pre-wrap; margin: 0.8rem 0; background: var(--mist); color: var(--ink); padding: 1rem; border-radius: 4px; }
 .words .btn { background: var(--yellow); color: var(--ink); }
+.help { border-top: 2px solid currentColor; padding-top: 1rem; margin-top: 0.6rem; display: grid; gap: 0.6rem; width: 100%; }
+.help h2 { font-size: 1.25rem; } .help ul { display: grid; gap: 0.2rem; } .help a { display: inline-block; font-weight: 700; padding: 0.35rem 0; margin-right: 0.5rem; }
+.recorded li[data-on="true"] video { outline: 6px solid var(--yellow); } .says { min-height: 3em; }
 .heard { font-size: 1.15rem; margin-top: 0.8rem; }
 .choose ul { display: grid; gap: 1.5rem; grid-template-columns: repeat(3, 1fr); margin: 1.8rem 0; }
 .choose ul[data-n="1"] { grid-template-columns: minmax(0, 36rem); }
@@ -127,8 +133,6 @@ textarea, input[type="text"] { width: 100%; font: inherit; font-size: 1.25rem; p
 .journey ol { display: grid; gap: 1.75rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin: 1.4rem 0; }
 .journey li { border-top: 6px solid var(--teal); padding-top: 0.7rem; display: grid; gap: 0.5rem; align-content: start; }
 .journey time { font-weight: 700; color: var(--teal); }
-.journey.empty { display: grid; justify-items: center; gap: 1rem; text-align: center; color: var(--teal); }
-.journey.empty .seat svg { max-width: 9rem; }
 .iris-wrap { display: grid; gap: 1.4rem; }
 .iris { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.8rem; align-items: start; border-top: 2px solid var(--teal); padding-top: 1.4rem; }
 .iris dt { font-weight: 700; color: var(--teal); }
@@ -154,6 +158,7 @@ fieldset { border: 2px solid var(--teal); border-radius: 6px; padding: 0.8rem 1r
 
 @media (max-width: 760px) {
   main > section, main > .notice, main > form { padding-block: 1.8rem; }
+  .hero { grid-template-columns: 1fr; } .hero > .seat { display: none; }
   .cards, .cards[data-n], .choose ul, .choose ul[data-n], .iris, .nobody { grid-template-columns: 1fr; }
   .cards { margin-top: -6rem; } .card { flex-direction: row; } .card img { width: 40%; aspect-ratio: auto; min-height: 9.5rem; }
   .card-text { align-content: center; }

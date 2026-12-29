@@ -75,6 +75,8 @@ export type PublicClip = {
 export type PublicQuestion = { id: string; text: string; source: Question["source"]; clip?: PublicClip; answers: PublicClip[] };
 export type PublicLibrary = {
   questions: PublicQuestion[];
+  /** Signed questions kept only to ask with, for people who can't or won't use a camera. */
+  asks: PublicClip[];
   howto?: PublicClip;
   journey: (Omit<Journey, "verdictClipId"> & { verdict?: PublicClip }) | null;
   people: number;

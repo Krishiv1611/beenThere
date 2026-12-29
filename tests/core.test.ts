@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import help from "../content/help.json";
 import list from "../content/questions.json";
 import { approvalHash, canShow, isApproved, toPublic } from "@/lib/approval.ts";
 import { assertMayCall, cameraOn, clipMayBeRead, CONSENT_VERSION, switches } from "@/lib/gate.ts";
@@ -35,6 +36,10 @@ describe("what visitors get", () => {
     const p = toPublic(lib, { c1: ok(a), q1c: ok(q, "Where do I sit?") }, {}, () => true);
     expect(p.questions[1].text).toBe("Where do I sit?"); expect(p.questions[0].answers[0].name).toBe("Ana"); expect(p.people).toBe(1); expect(JSON.stringify(p)).not.toContain("SECRET");
   });
+  it("offers unattached signed questions to ask with, only once approved", () => {
+    const free = clip({ id: "ask1", kind: "question", consent: "A" }), l = { ...lib, clips: [...lib.clips, free] };
+    expect(toPublic(l, { q1c: ok(q) }, {}, () => true).asks).toEqual([]); expect(toPublic(l, { q1c: ok(q), ask1: ok(free, "No interpreter came.") }, {}, () => true).asks.map((c) => c.id)).toEqual(["ask1"]);
+  });
   it("hiding a signer removes them everywhere", () => {
     expect(JSON.stringify(toPublic(lib, { c1: ok(a), q1c: ok(q) }, { p1: "now" }, () => true))).not.toContain("Ana");
   });
@@ -62,6 +67,9 @@ describe("gate", () => {
 });
 
 const cands: Candidate[] = list.map((q) => ({ id: q.id, text: q.text, words: q.words, answers: ["I wrote to the office two weeks early."] }));
+describe("written help", () => {
+  it("covers every question, over https only", () => { for (const id of [...list.map((q) => q.id), "anything"]) { const l = (help as Record<string, { url: string }[]>)[id]; expect(l?.length, id).toBeGreaterThan(0); for (const x of l) expect(x.url).toMatch(/^https:/); } });
+});
 describe("matching", () => {
   it("rejects made-up questions, quotes and fits", () => {
     const r = (question_id: string, fit: string, quote: string) => ({ results: [{ question_id, fit, quote }] });

@@ -14,10 +14,10 @@ export default async function Proof() {
       <p>A Deaf person signs a question about their first week somewhere nobody signs. Someone who has been there answers in ASL. If nobody has, the question goes to a signer, and the answer stays for the next person.</p>
       <h2>What to click</h2>
       <div className="table"><table><tbody>
-        <tr><th>Deaf impact</th><td>“A question that travelled” on the first page.</td><td>{lib.journey ? "A real question, a real answer, and whether it helped." : "Empty so far. We will not fill it with a made-up story."}</td></tr>
-        <tr><th>Technical</th><td>“Read it live” under a signed question{s.camera ? ", then sign your own" : ""}.</td><td>IRIS 5 reads over a live connection. If that is busy, the video goes as a file. If both fail, the saved answers still play.</td></tr>
-        <tr><th>Innovation</th><td>Ask something nobody covered.</td><td>It says so, and shows what happens next.</td></tr>
-        <tr><th>Accessibility</th><td>Use it with no sound, only a keyboard, or on a phone.</td><td>You confirm by watching a signed question, not by checking English.</td></tr>
+        <tr><th>Deaf impact, 30%</th><td>{lib.journey?.answeredAt ? "“A question that travelled” on the first page." : "Any question in the list."}</td><td>{lib.journey?.answeredAt ? lib.journey.helped ? "A real question, a real answer, and whether it helped." : "A real question and a real answer, with their times." : "No real question has been passed on and answered yet, so the first page does not claim one. Until people answer, each question links to written help from US organisations."}</td></tr>
+        <tr><th>Technical, 25%</th><td>“Ask with a recorded question”{s.camera ? ", then sign your own" : ""}. No camera or signing needed.</td><td>IRIS 5 reads the signing over a live connection and the search uses what it read. If the line is busy, the video goes as a file. If IRIS is down, a saved reading is used and labelled with its date.</td></tr>
+        <tr><th>Innovation, 20%</th><td>Ask something nobody covered, such as “Can I bring my dog to work?”</td><td>It says “No answer yet”, never sends a question nobody will read, and points to people who can help.</td></tr>
+        <tr><th>Accessibility, 15%</th><td>Use it with no sound, only a keyboard, or on a phone. Try “Slower” and “Back 5 seconds” on an answer.</td><td>You confirm by watching a signed question, not by checking English. Nothing covers the signing.</td></tr>
       </tbody></table></div>
       <h2>How it works</h2>
       <ul>
@@ -39,11 +39,12 @@ export default async function Proof() {
         <li><b>Against us:</b> 62% of 180 deaf US students felt likely to have a supportive deaf peer to talk to. <a href="https://nationaldeafcenter.org/resources/research-data/deaf-college-student-data/access-belonging-and-affirmation/">National Deaf Center</a>. The UK survey is small and is about British signers.</li>
       </ul>
       <h2>What this app refuses to do</h2>
-      <ul><li>Sign an answer with an avatar.</li><li>Summarise a person, or cut inside their answer.</li><li>Pretend to have an answer.</li></ul>
+      <ul><li>Answer with an avatar.</li><li>Summarise a person, or cut inside their answer.</li><li>Pretend to have an answer.</li></ul>
       <h2>Limits</h2>
       <ul>
         <li>{lib.people ? `${lib.people === 1 ? "One Deaf signer answers" : `${lib.people} Deaf signers answer`} here. That is not “Deaf people” in general.` : "No Deaf signer has answered yet, and no Deaf person has tested this."}</li>
-        <li>A hearing person chose this idea before Deaf people were involved, and does not sign.</li>
+        <li>Hearing people who do not sign chose this idea before Deaf people were involved.</li>
+        <li>Some signed questions here are made by computer, and say so. They only ask. They never answer.</li>
         <li>Early tests used computer-generated signers and our own scripts: 8 of 8 short questions read well enough to find the right answer. On two public films of real signers IRIS gave the gist of one and failed on the other. We do not use those films here.</li>
       </ul>
       <h2>Ideas we learned from other entries</h2>

@@ -1,0 +1,25 @@
+{
+  "ask-interpreter": [
+    { "title": "Interpreting at college", "by": "National Deaf Center", "url": "https://nationaldeafcenter.org/resources/access-accommodations/coordinating-services/interpreting/" },
+    { "title": "Asking at work: an example letter", "by": "Job Accommodation Network", "url": "https://askjan.org/media/accommrequestltr.cfm" }
+  ],
+  "first-email": [{ "title": "Asking at work: an example letter", "by": "Job Accommodation Network", "url": "https://askjan.org/media/accommrequestltr.cfm" }],
+  "no-show": [{ "title": "Coordinating interpreters and captions", "by": "National Deaf Center", "url": "https://nationaldeafcenter.org/resources/access-accommodations/coordinating-services/" }],
+  "group-talk": [{ "title": "Speech-to-text services", "by": "National Deaf Center", "url": "https://nationaldeafcenter.org/resources/access-accommodations/coordinating-services/speech-to-text/" }],
+  "tell-people": [{ "title": "What employers may ask, and what you must tell them", "by": "US Equal Employment Opportunity Commission", "url": "https://www.eeoc.gov/laws/guidance/hearing-disabilities-workplace-and-americans-disabilities-act" }],
+  "day-one": [{ "title": "Working out what you need with your college", "by": "National Deaf Center", "url": "https://nationaldeafcenter.org/resources/access-accommodations/interactive-process/" }],
+  "one-to-one": [{ "title": "Ideas for work, from writing pads to relay", "by": "Job Accommodation Network", "url": "https://askjan.org/disabilities/Deafness.cfm" }],
+  "lunch": [{ "title": "Break rooms, cafeterias and social events at work", "by": "US Equal Employment Opportunity Commission", "url": "https://www.eeoc.gov/laws/guidance/hearing-disabilities-workplace-and-americans-disabilities-act" }],
+  "where-to-sit": [{ "title": "Access in class", "by": "National Deaf Center", "url": "https://nationaldeafcenter.org/resources/access-accommodations/" }],
+  "they-say-no": [
+    { "title": "Asking and negotiating at work", "by": "Job Accommodation Network", "url": "https://askjan.org/publications/individuals/employee-guide.cfm" },
+    { "title": "How to file a complaint", "by": "ADA.gov", "url": "https://www.ada.gov/file-a-complaint/" }
+  ],
+  "meet-deaf": [{ "title": "Resources from a Deaf-led organisation", "by": "National Association of the Deaf", "url": "https://nad.org/knowledge-hub/knowledge-hub-resources/" }],
+  "phone-calls": [{ "title": "Relay calls and video interpreting", "by": "ADA.gov", "url": "https://www.ada.gov/resources/effective-communication/" }],
+  "anything": [
+    { "title": "Ask their help team, for students", "by": "National Deaf Center", "url": "https://nationaldeafcenter.org/contact/" },
+    { "title": "Help with asking for things at work", "by": "Job Accommodation Network", "url": "https://askjan.org/disabilities/Deafness.cfm" },
+    { "title": "Resources from a Deaf-led organisation", "by": "National Association of the Deaf", "url": "https://nad.org/knowledge-hub/knowledge-hub-resources/" }
+  ]
+}

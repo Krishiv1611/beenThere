@@ -47,6 +47,7 @@ export function toPublic(lib: Library, reviews: Reviews, hidden: Hidden, mayRead
   const { verdictClipId, ...rest } = j ?? ({} as NonNullable<typeof j>);
   return {
     questions,
+    asks: lib.clips.filter((c) => c.kind === "question" && !lib.questions.some((q) => q.clipId === c.id)).flatMap((c) => pub(c.id) ?? []),
     howto: pub(lib.clips.find((c) => c.kind === "howto")?.id),
     journey: j ? { ...rest, verdict: pub(verdictClipId) } : null,
     people: real.length,

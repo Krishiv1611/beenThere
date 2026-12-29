@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef, useState } from "react";
+import help from "../../content/help.json";
 import type { PublicClip } from "@/lib/types.ts";
 
 export const media = (c: { id: string }, poster = false) => `/api/media/${encodeURIComponent(c.id)}${poster ? "?poster" : ""}`;
@@ -17,6 +18,12 @@ export const Video = forwardRef<HTMLVideoElement, { clip: PublicClip; label: str
   <video ref={ref} src={media(clip)} poster={media(clip, true)} muted playsInline preload="metadata" crossOrigin="anonymous" aria-label={label} {...p} />
 ));
 Video.displayName = "Video";
+
+/** Written information from others, so a question is never a dead end. Kept apart from people's own answers. */
+export function Help({ id }: { id?: string }) {
+  const links = (help as Record<string, { title: string; by: string; url: string }[]>)[id ?? "anything"]; if (!links) return null;
+  return <aside className="help" aria-label="Written help"><h2>{id ? "Written help on this" : "People who can help today"}</h2><ul>{links.map((l) => <li key={l.url}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a> <span>{l.by}</span></li>)}</ul><p className="small">US websites, in English. Not ours, and not a signer&apos;s answer.</p></aside>;
+}
 
 export function CopyWords({ clip }: { clip: PublicClip }) {
   const [state, set] = useState("");

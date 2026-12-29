@@ -8,7 +8,7 @@ export type MatchResult = { status: "found" | "none" | "failed"; suggestions: Su
 export const candidates = (lib: PublicLibrary, words: Record<string, string> = {}): Candidate[] =>
   lib.questions.filter((q) => q.answers.length).map((q) => ({ id: q.id, text: q.text, answers: q.answers.map((a) => a.english), words: words[q.id] }));
 
-const STOP = new Set("a an and are be can could did do does for from had has have how i if im in is it me my of on or should that the their them there they this to was we what when where which who why will with would you your about am not dont doesnt want need".split(" "));
+const STOP = new Set("a an and any are ask be can could did do does for from had has have how i if im in is it me my of on or should that the their them there they this to was we what when where which who why will with would you your about am not dont doesnt want need".split(" "));
 const stem = (w: string) => (w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(ing|ers|er|ed|es|s)$/, "") : w.replace(/s$/, ""));
 export const tokens = (s: string) => [...new Set(s.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w && !STOP.has(w)).map(stem))];
 
@@ -26,8 +26,8 @@ export function matchWords(texts: string[], cands: Candidate[]): MatchResult {
       best.set(d.id, Math.max(best.get(d.id) ?? 0, s));
     }
   }
-  const suggestions = [...best].filter(([, s]) => s >= 0.34).sort((a, b) => b[1] - a[1]).slice(0, 3)
-    .map(([questionId, s]): Suggestion => ({ questionId, fit: s >= 0.6 ? "direct" : "related" }));
+  const suggestions = [...best].filter(([, s]) => s >= 0.29).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([questionId, s]): Suggestion => ({ questionId, fit: s >= 0.5 ? "direct" : "related" }));
   return { status: suggestions.length ? "found" : "none", suggestions, by: "words" };
 }
 
