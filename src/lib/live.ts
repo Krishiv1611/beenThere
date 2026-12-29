@@ -92,7 +92,7 @@ export async function readClipLive(clipId: string, video: HTMLVideoElement, onTe
     if (!alive()) throw new Error("stopped");
     video.pause(); video.loop = false; video.currentTime = 0;
     await new Promise((r) => setTimeout(r, 1200)); // let the picture settle before the first sign
-    s.start();
+    s.start(); onText("");
     // Leaving the page pauses the video, so "ended" would never come and the paid line would stay open.
     const ended = new Promise<void>((r, no) => { video.addEventListener("ended", () => r(), { once: true }); video.addEventListener("pause", () => { if (!video.ended) no(new Error("stopped")); }, { once: true }); });
     ended.catch(() => {});
