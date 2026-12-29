@@ -131,7 +131,9 @@ try {
       check("other sites cannot post", (await p.request.post("http://localhost:3301/api/ask", { headers: { origin: "https://evil.example" }, data: { texts: ["lunch"] } })).status() === 403);
     },
   };
-  const r = await Promise.allSettled(Object.entries(jobs).map(([n, f]) => f().catch((e) => { throw new Error(`${n}: ${e.message.split("\n")[0]}`); })));
+  // Five at a time: all at once is too much for a small laptop, and pages then time out for no real reason.
+  let free = 5; const line = [], turn = () => (free > 0 ? (free--, Promise.resolve()) : new Promise((ok) => line.push(ok))), done = () => { const next = line.shift(); if (next) next(); else free++; };
+  const r = await Promise.allSettled(Object.entries(jobs).map(([n, f]) => turn().then(f).finally(done).catch((e) => { throw new Error(`${n}: ${e.message.split("\n")[0]}`); })));
   for (const x of r) if (x.status === "rejected") check(x.reason.message, false);
 } finally { await b.close(); for (const s of [waiting, off, safe, full, own]) s.kill(); for (const d of [tmp, tmp2]) rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); api.close(); }
 console.log(bad ? `${bad} FAILED` : "all passed"); process.exit(bad ? 1 : 0);
