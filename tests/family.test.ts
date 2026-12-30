@@ -3,9 +3,10 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 process.env.DATA_DIR = mkdtempSync(path.join(os.tmpdir(), "bt-family-"));
-const { awaited, createFamily, deleteFamily, dropAnswer, dropPerson, familyFilm, familyView, invitePerson, join, keepClip, learn, leaveAsk, loadFamily, mayRead, openFamily, ownFilm, put, reinvite, savedReading, search, sendAnswer, takeBack } = await import("../src/lib/family.ts");
+const { createFamily, deleteFamily, dropAnswer, dropPerson, familyFilm, familyView, invitePerson, join, keepClip, learn, loadFamily, mayRead, openFamily, ownFilm, put, reinvite, savedReading, search } = await import("../src/lib/family.ts");
 const { find, match, sameQuestion } = await import("../src/lib/search.ts");
 afterAll(() => rmSync(process.env.DATA_DIR!, { recursive: true, force: true }));
+const { awaited, leaveAsk, sendAnswer, takeBack } = await import("../src/lib/family.ts");
 const film = (id: string, made?: true) => ({ id, src: `${id}.mp4`, poster: `${id}.jpg`, sha: id, seconds: 3, at: `2026-12-30T10:00:0${id.length}Z`, ...(made ? { made } : {}) });
 /** Mom, Sam and Ana. a1 is shown, a22 is not. Sam has a draft question, a sent one, and two films signed back, one of them sent. */
 async function full(sample = false) {
