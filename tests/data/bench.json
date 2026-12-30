@@ -1,0 +1,71 @@
+{
+  "about": "Held-out test. We wrote these three Deaf mothers, their answers and the questions. No Deaf family said any of it. The writer had read the rules in src/lib/search.ts, but ran neither of them on this file before it was committed. want names the one film that answers the question. null means she never told it.",
+  "mothers": [
+    {
+      "name": "Ruth, 81, grew up on a farm",
+      "answers": [
+        { "id": "farm", "question": "What was it like growing up on the farm?", "english": "We had forty cows. I felt the barn door shake when they wanted to come in." },
+        { "id": "tty", "question": "How did you call people before texting?", "english": "We had a TTY. Before that, I drove to their house and hoped they were home." },
+        { "id": "crying", "question": "How did you know when I was crying at night?", "english": "A light was tied to a microphone by your bed. When you cried, it flashed and I woke up." },
+        { "id": "sew", "question": "Who taught you to sew?", "english": "A neighbor, Mrs. Bell. She never talked. She took my hands and showed me." },
+        { "id": "pie", "question": "How do you make your apple pie?", "english": "Cold butter, and do not touch the dough too much. Sour apples are best." },
+        { "id": "proud", "question": "When were you most proud of me?", "english": "When you interpreted for nobody and just played. I was proud that you were a child." },
+        { "id": "proposal", "question": "How did Dad ask you to marry him?", "english": "He wrote it on a napkin in a diner. I corrected his spelling, then I said yes." },
+        { "id": "deaf", "question": "When did you find out you were deaf?", "english": "I was five. I saw that other children turned around when nobody touched them." },
+        { "id": "house", "question": "How did you and Dad pay for the house?", "english": "We both worked at night in a factory. We saved for nine years." },
+        { "id": "regret", "question": "Is there something you regret?", "english": "I did not go to Gallaudet. My father said it was too far." }
+      ],
+      "questions": [
+        ["What was life on the farm like?", "farm"], ["Did you have animals when you were growing up?", "farm"], ["How did you talk to your friends on the phone back then?", "tty"], ["What did you do before there were text messages?", "tty"],
+        ["How did you hear me cry when I was a baby?", "crying"], ["How did you learn to sew?", "sew"], ["What's the secret to your apple pie?", "pie"], ["What have I done that made you proudest?", "proud"],
+        ["How did Dad propose?", "proposal"], ["How old were you when you knew you were deaf?", "deaf"], ["How could you afford to buy our house?", "house"], ["Do you wish you had done anything differently?", "regret"],
+        ["What was Dad like as a young man?", null], ["How do I make your meatloaf?", null], ["Were you ever ashamed of me?", null], ["Did you ever get lost?", null],
+        ["Who taught you to swim?", null], ["How did Dad die?", null], ["Why did we sell the farm?", null], ["Did you ever burn a pie?", null]
+      ]
+    },
+    {
+      "name": "Carmen, 74, came from Puerto Rico",
+      "answers": [
+        { "id": "move", "question": "Why did you leave Puerto Rico?", "english": "There was one school for the deaf and no work. My cousin said New York had both." },
+        { "id": "rice", "question": "How do I cook your rice and beans?", "english": "Wash the rice three times. Fry the garlic first. Never lift the lid." },
+        { "id": "church", "question": "Did you go to church as a girl?", "english": "Every Sunday. I understood nothing, so I counted the candles." },
+        { "id": "abuela", "question": "How did you talk with Abuela?", "english": "We had our own signs at home. Nobody else knew them. I still use the one for coffee." },
+        { "id": "birth", "question": "What happened at the hospital when I was born?", "english": "There was no interpreter. A nurse drew pictures for me. Then she put you on my chest." },
+        { "id": "dance", "question": "How do you dance if you can't hear the music?", "english": "I take off my shoes. The floor tells me." },
+        { "id": "teased", "question": "What did you do when kids made fun of you?", "english": "I made a face back, a better one. Then they laughed with me." },
+        { "id": "boss", "question": "What was the worst job you ever had?", "english": "Cleaning offices at night. The boss shouted at my back and thought I was rude." },
+        { "id": "ring", "question": "Where did your ring come from?", "english": "It was my grandmother's. She sewed it into her coat when she traveled." },
+        { "id": "marriage", "question": "What is your advice for a good marriage?", "english": "Look at each other when you fight. You cannot sign with your back turned." }
+      ],
+      "questions": [
+        ["Why did you move to New York?", "move"], ["When you came here from Puerto Rico, what made you go?", "move"], ["Can you teach me your rice and beans?", "rice"], ["My rice always comes out sticky. What am I doing wrong?", "rice"],
+        ["What was church like for you?", "church"], ["Did Abuela know sign language?", "abuela"], ["What was the day I was born like?", "birth"], ["How can you feel the music when you dance?", "dance"],
+        ["Did other kids tease you?", "teased"], ["Did you ever have a boss you hated?", "boss"], ["Who gave you that ring?", "ring"], ["How do you and Papi stay married so long?", "marriage"],
+        ["How do I make your flan?", null], ["Do you want to go back to Puerto Rico?", null], ["What was your wedding dress like?", null], ["Did you ever lose your ring?", null],
+        ["What was the best job you ever had?", null], ["Do you still pray?", null], ["When did Abuela pass away?", null], ["Should I marry Daniel?", null]
+      ]
+    },
+    {
+      "name": "Mei, 69, paints",
+      "answers": [
+        { "id": "paint", "question": "When did you start painting?", "english": "After your father left. I needed something quiet that was not sad." },
+        { "id": "divorce", "question": "Why did you and Dad split up?", "english": "He stopped learning to sign. I got tired of writing notes in my own kitchen." },
+        { "id": "dog", "question": "What was your dog's name?", "english": "Button. He pulled my sleeve when somebody was at the door." },
+        { "id": "protest", "question": "Were you at the Deaf President Now protest?", "english": "Yes. I drove two days with four friends. We all signed so much that our arms hurt." },
+        { "id": "teacher", "question": "Who was your favorite teacher?", "english": "Mr. Alvarez. He was Deaf too. I did not know that Deaf people could be teachers." },
+        { "id": "dumplings", "question": "How do you fold the dumplings?", "english": "Wet the edge with your finger. Fold it in half, then make six small folds." },
+        { "id": "earthquake", "question": "Where were you in the big earthquake?", "english": "In the library. I saw the lamps swing, and I pulled a stranger under a table." },
+        { "id": "aids", "question": "Why don't you wear your hearing aids?", "english": "They made everything loud and nothing clear. I put them in a drawer in 1985." },
+        { "id": "grief", "question": "How did you get through it when Grandpa died?", "english": "I cooked his breakfast every morning for a month. Then one day I ate it." },
+        { "id": "trip", "question": "What was the best trip you ever took?", "english": "Japan. I could not read one word, and neither could the hearing tourists. We were equal." }
+      ],
+      "questions": [
+        ["How did you become a painter?", "paint"], ["What made you pick up a paintbrush?", "paint"], ["Why did you get divorced?", "divorce"], ["Tell me about the dog you had.", "dog"],
+        ["How did you know someone was at the door?", "dog"], ["Did you protest at Gallaudet?", "protest"], ["Which teacher did you like the most?", "teacher"], ["Show me how to close a dumpling.", "dumplings"],
+        ["What happened to you in the earthquake?", "earthquake"], ["Did hearing aids ever help you?", "aids"], ["How did you cope after Grandpa died?", "grief"], ["Where did you go on your favorite vacation?", "trip"],
+        ["What do I put in the dumpling filling?", null], ["Can I have one of your paintings?", null], ["Did you ever love somebody after Dad?", null], ["What was Grandpa's job?", null],
+        ["Are you afraid of dying?", null], ["Who was your best friend at school?", null], ["Do you want a cochlear implant?", null], ["Can I get a dog?", null]
+      ]
+    }
+  ]
+}
