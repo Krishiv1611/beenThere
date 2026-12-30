@@ -1,0 +1,153 @@
+{
+  "about": "We wrote these, no Deaf family did. The third set of December 30, 2026: written after the rule that asks who a question is about was committed, by somebody who knew that rule, and committed before any rule ran on them. Half were never told, and most of those are near one of her films on purpose. want null means she never told it. Never tune on these.",
+  "mothers": [
+    {
+      "name": "Beatriz, 81, ran a flower stall",
+      "answers": [
+        { "id": "stall", "question": "How did you start the flower stall?", "english": "With two buckets and a borrowed table. People pointed, and I wrapped." },
+        { "id": "phone", "question": "How did you call people before texting?", "english": "The neighbor's girl phoned for me. She knew all my secrets." },
+        { "id": "boat", "question": "What was the trip on the boat like?", "english": "Eleven days. I was sick for nine, and then I saw the lights." },
+        { "id": "beans", "question": "How do I cook black beans?", "english": "Soak them all night. Put the salt in last, never first." },
+        { "id": "lucia", "question": "What was Aunt Lucia like as a girl?", "english": "She stole my shoes and danced in them. I still want them back." },
+        { "id": "divorce", "question": "How do I tell the kids that we are getting divorced?", "english": "Tell them together, and tell them early. They already know." },
+        { "id": "ring", "question": "Where is your ring from?", "english": "Your father won it in a card game. He told me a year later." },
+        { "id": "church", "question": "Did you go to church?", "english": "Every Sunday. I understood nothing, but I liked the windows." },
+        { "id": "hearing", "question": "How did you lose your hearing?", "english": "A fever, when I was three. I remember my mother's face more than any sound." },
+        { "id": "plants", "question": "Why do my plants die?", "english": "You love them too much. Stop giving them water." }
+      ],
+      "questions": [
+        ["When did you begin selling flowers?", "stall"],
+        ["How did you make phone calls?", "phone"],
+        ["Were you seasick on the boat?", "boat"],
+        ["What's the secret of your black beans?", "beans"],
+        ["Did you and Aunt Lucia get along as kids?", "lucia"],
+        ["We are splitting up. What do I say to the children?", "divorce"],
+        ["How did you get your ring?", "ring"],
+        ["Was there an interpreter at your church?", "church"],
+        ["Were you born deaf?", "hearing"],
+        ["How often should I water my plants?", "plants"],
+        ["How much did a rose cost at your stall?", null],
+        ["What was my first phone?", null],
+        ["Why did you leave your country?", null],
+        ["How do I cook rice for twenty people?", null],
+        ["Where does Aunt Lucia live now?", null],
+        ["Why did you never get divorced?", null],
+        ["Can I wear your ring at my wedding?", null],
+        ["Did you get married in a church?", null],
+        ["Did Grandma learn to sign?", null],
+        ["What is your favorite flower?", null]
+      ]
+    },
+    {
+      "name": "June, 74, drove a school bus",
+      "answers": [
+        { "id": "license", "question": "Was it hard to get your bus license?", "english": "They said a Deaf woman can't. I took the test three times, and the third man was fair." },
+        { "id": "snow", "question": "What was the worst day on the bus?", "english": "We got stuck in the snow with thirty children. I taught them all to sign the alphabet." },
+        { "id": "adopt", "question": "How did you tell me that I was adopted?", "english": "With a picture book that I drew. You asked for it every night." },
+        { "id": "pie", "question": "How do you make your apple pie?", "english": "Sour apples and cold butter. Don't touch the dough too much." },
+        { "id": "tattoo", "question": "What does your tattoo mean?", "english": "It is the sign for sister. She has the same one." },
+        { "id": "hike", "question": "What was the longest walk you ever did?", "english": "Four weeks in the mountains with my sister. We signed across the valley." },
+        { "id": "grief", "question": "How did you go on after Dad died?", "english": "I made his coffee for a month. One day I made only mine." },
+        { "id": "boss", "question": "What do I do about a bad boss?", "english": "Write down everything with the date. Then find a better job before you shout." },
+        { "id": "dance", "question": "How can you dance if you can't hear the music?", "english": "Take off your shoes. The floor tells you." },
+        { "id": "glasses", "question": "When did you get glasses?", "english": "At forty. Suddenly I saw how messy everybody signs." }
+      ],
+      "questions": [
+        ["How many times did you take the driving test for the bus?", "license"],
+        ["Did the bus ever get stuck?", "snow"],
+        ["How did I find out that I'm adopted?", "adopt"],
+        ["Which apples do you use for the pie?", "pie"],
+        ["Why did you get a tattoo?", "tattoo"],
+        ["Did you and your sister go hiking?", "hike"],
+        ["I miss Dad. How did you get through it?", "grief"],
+        ["My boss is awful. What should I do?", "boss"],
+        ["How do you feel the music?", "dance"],
+        ["How old were you when you started wearing glasses?", "glasses"],
+        ["What did the children on the bus call you?", null],
+        ["When did you stop driving the bus?", null],
+        ["Do you know who my birth mother is?", null],
+        ["How do I make pizza dough?", null],
+        ["Did your tattoo hurt?", null],
+        ["How did your sister lose her job?", null],
+        ["What did Dad die of?", null],
+        ["Did you ever have a bad boss?", null],
+        ["Did Dad like to dance?", null],
+        ["Where are my glasses?", null]
+      ]
+    },
+    {
+      "name": "Winnie, 85, worked in a print shop",
+      "answers": [
+        { "id": "print", "question": "Why did so many Deaf people work in printing?", "english": "The machines were loud, and that was no problem for us. We talked all day with our hands." },
+        { "id": "elope", "question": "Is it true that you and Dad ran away to marry?", "english": "On a Tuesday, by train. My father found out from a postcard." },
+        { "id": "storm", "question": "How did you know that a storm was coming?", "english": "The dog hid under the bed. Then I felt it in my chest." },
+        { "id": "crying", "question": "How did you know when I was crying at night?", "english": "I tied a ribbon from your foot to my wrist." },
+        { "id": "dress", "question": "Who made your wedding dress?", "english": "I did, from a curtain. In the photo you can see the hooks." },
+        { "id": "money", "question": "How did you manage when there was no money?", "english": "Potatoes, and good neighbors. We never told you children." },
+        { "id": "sorry", "question": "How do I say sorry to my sister?", "english": "Go to her door with cake. Don't explain. Just say it." },
+        { "id": "chess", "question": "Who taught you to play chess?", "english": "Grandpa, when I was six. He never let me win." },
+        { "id": "island", "question": "Where was your best holiday?", "english": "On a small island with no cars. We slept on the beach and burned our noses." },
+        { "id": "old", "question": "What is it like to be old?", "english": "Slow, and funny. My hands hurt, but they still have a lot to say." }
+      ],
+      "questions": [
+        ["What was it like in the print shop?", "print"],
+        ["Did you and Dad elope?", "elope"],
+        ["Were you afraid of storms?", "storm"],
+        ["How did you wake up when I cried?", "crying"],
+        ["Did you sew your own wedding dress?", "dress"],
+        ["Were we poor when I was a kid?", "money"],
+        ["I had a fight with my sister. How do I fix it?", "sorry"],
+        ["How did you learn chess?", "chess"],
+        ["Tell me about the island.", "island"],
+        ["How does it feel to get old?", "old"],
+        ["How long did you work at the print shop?", null],
+        ["Where did you and Dad go on your honeymoon?", null],
+        ["What was the name of the dog?", null],
+        ["Did I cry a lot as a baby?", null],
+        ["Where is your wedding dress now?", null],
+        ["Can you lend me some money?", null],
+        ["Why don't you talk to your sister?", null],
+        ["Who taught me to play chess?", null],
+        ["Where should we go on holiday this year?", null],
+        ["How old is Grandpa?", null]
+      ]
+    },
+    {
+      "name": "Tomasa, 77, cleaned offices at night",
+      "answers": [
+        { "id": "night", "question": "What was it like to work at night?", "english": "Quiet for everybody, not only for me. I danced with the vacuum cleaner." },
+        { "id": "twice", "question": "Why did you marry Dad twice?", "english": "The first time we were too young. The second time we knew what we were doing." },
+        { "id": "burn", "question": "How did you get the scar on your hand?", "english": "From the oven, when I was making your birthday cake." },
+        { "id": "citizen", "question": "What was the day you became a citizen like?", "english": "I signed the anthem. The judge stood up and clapped with his hands in the air." },
+        { "id": "teen", "question": "Was I difficult as a teenager?", "english": "You closed your eyes when I signed. That was your way to slam the door." },
+        { "id": "tamales", "question": "How do I fold tamales?", "english": "Like a letter that nobody else may read." },
+        { "id": "college", "question": "Should I go back to college?", "english": "Yes. You will be fifty anyway, so be fifty with a diploma." },
+        { "id": "rodeo", "question": "What did you do for fun when you were young?", "english": "We went to the rodeo on Fridays. I loved the dust and the boys." },
+        { "id": "garden", "question": "What did you grow in the garden?", "english": "Chilies, corn and one lemon tree. The birds got most of it." },
+        { "id": "courage", "question": "How do I speak up at the doctor's?", "english": "Write three questions on paper, and don't leave before he answers all three." }
+      ],
+      "questions": [
+        ["Did you like working nights?", "night"],
+        ["Is it true that you married Dad two times?", "twice"],
+        ["What happened to your hand?", "burn"],
+        ["When did you become a citizen?", "citizen"],
+        ["What was I like when I was a teenager?", "teen"],
+        ["Can you show me how to fold tamales?", "tamales"],
+        ["Am I too old to study again?", "college"],
+        ["Did you ever go to a rodeo?", "rodeo"],
+        ["Did you have a lemon tree?", "garden"],
+        ["My doctor never listens to me. What can I do?", "courage"],
+        ["Which offices did you clean?", null],
+        ["How did Dad propose to you?", null],
+        ["How did I get the scar on my knee?", null],
+        ["Who was the judge?", null],
+        ["Were you difficult as a teenager?", null],
+        ["What do you put in your tamales?", null],
+        ["Did you go to college?", null],
+        ["What does Dad do for fun?", null],
+        ["Can we plant something in your garden?", null],
+        ["What did the doctor say?", null]
+      ]
+    }
+  ]
+}
