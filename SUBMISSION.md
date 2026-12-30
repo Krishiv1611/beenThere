@@ -53,8 +53,8 @@ One gate (src/lib/gate.ts) stands before every reading. Until you approve the ap
 2. "For judges" page, with a two-minute check: [link]/proof
 3. Code: https://github.com/Krishiv1611/beenThere. src/lib/signspeak.ts has every server call, gate.ts the consent gate, family.ts who may see what, search.ts the search.
 4. Signed question to film: generated signers, 28 questions, IRIS 5, our search. She told 18: right film first 11, as "may have told you" 5, not shown 2. She never told 10: a wrong film for 1 (npm run iris-test -- --score).
-5. 40 new written questions, not signed: right film first 7 of 20, "may have told you" 12, wrong film 3 of 40 (npm run bench). Every miss is on /proof.
-6. 65 unit tests (npm test). Chrome runs with a fake camera and a stand-in for Sign-Speak, with axe rules (WCAG 2.2 AA).
+5. 80 new written questions, not signed: right film first 11 of 40, "may have told you" 24, wrong film 6 of 80 (npm run bench). Every miss is on /proof.
+6. 67 unit tests (npm test). Chrome runs with a fake camera and a stand-in for Sign-Speak, with axe rules (WCAG 2.2 AA).
 7. API usage: our calls to translations and generations are under the account [email you registered with].
 <!-- end -->
 
