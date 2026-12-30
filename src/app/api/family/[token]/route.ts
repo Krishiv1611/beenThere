@@ -3,7 +3,7 @@ import { sampleFilms } from "@/lib/family-sample.ts";
 import { inDanger } from "@/lib/danger.ts";
 import { fileBytes, newId } from "@/lib/files.ts";
 import { GateError, READ_CONSENT } from "@/lib/gate.ts";
-import { handle, json, limit, sameSite } from "@/lib/server.ts";
+import { handle, json, limit, LimitError, sameSite } from "@/lib/server.ts";
 import { startReading } from "@/lib/signspeak.ts";
 import { sameQuestion } from "@/lib/search.ts";
 import type { Answer, Ask, Reading, SampleFilm, Verdict, Words } from "@/lib/types.ts";
@@ -22,7 +22,7 @@ export const GET = (_: Request, { params }: Ctx) => handle(async () => {
 type Body = { action?: string; id?: string; text?: string; name?: string; value?: string; consent?: string; agreed?: string };
 export const POST = (req: Request, { params }: Ctx) => handle(async () => {
   sameSite(req); const { token } = await params, w = await openFamily(token), no = (status: number, error: string) => json({ error }, status); if (!w) return no(404, GONE);
-  await limit(req, "change");
+  await limit(req, "change", !!w.f.meta.sample);
   const b = (await req.json().catch(() => ({}))) as Body, { f, person } = w, id = String(b.id ?? ""), text = line(b.text, 400), now = new Date().toISOString(), has = (t: object) => Object.hasOwn(t, id);
   if (w.invited) {
     if (b.action !== "join") return no(403, "Open the page first."); if (b.agreed !== FAMILY_AGREEMENT) return no(403, "Please read and agree first.");
@@ -33,7 +33,9 @@ export const POST = (req: Request, { params }: Ctx) => handle(async () => {
     const film = ownFilm(w, id); if (!film) return no(404, "That is not your film.");
     if (!mayRead(f, film)) throw new GateError("IRIS is off until Sign-Speak approves this app."); if (b.consent !== READ_CONSENT) throw new GateError("Please agree before this film goes to Sign-Speak.");
     const r = f.readings[id]; if (r && !r.failed && r.jobId) return done();
-    await limit(req, "read", !!f.meta.sample); const job = await startReading(await fileBytes(film.src), "video/mp4", r?.jobId ? `${id}-${r.jobId.slice(-6)}` : id);
+    // A sample film has the words that IRIS read when it was made. They stay, with their date, and the page says why there are no new ones.
+    try { await limit(req, "read", !!f.meta.sample); } catch (e) { if (!(e instanceof LimitError) || !r?.saved) throw e; await put(f, `reading:${id}`, { ...r, failed: true, limit: true } satisfies Reading); return done(); }
+    const job = await startReading(await fileBytes(film.src), "video/mp4", r?.jobId ? `${id}-${r.jobId.slice(-6)}` : id);
     await put(f, `reading:${id}`, { jobId: job.id, at: now, ...(r?.saved ? { saved: r.saved } : {}) } satisfies Reading); return done();
   }
   /** A judge picks a ready film instead of filming. Only in the sample family. */

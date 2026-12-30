@@ -14,7 +14,7 @@ export const Still = ({ src }: { src: string }) => <img src={src + "?poster"} al
 
 /** The tick for live reading, or for the sample family. It holds in this tab only, and never for a person's stored film: that one is asked for each time. */
 export const agreed = { get: () => { try { return sessionStorage.getItem("iris") === READ_CONSENT; } catch { return false; } }, set: (yes: boolean) => { try { if (yes) sessionStorage.setItem("iris", READ_CONSENT); else sessionStorage.removeItem("iris"); } catch { /* Asked again next time. */ } } };
-export const livePass = (url: string): Pass => async () => { const r = await fetch(`${url}/live`, { method: "POST", headers: { "x-consent": READ_CONSENT } }), b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.error); return b; };
+export const livePass = (url: string): Pass => async () => { const r = await fetch(`${url}/live`, { method: "POST", headers: { "x-consent": READ_CONSENT }, signal: AbortSignal.timeout(20_000) }), b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.error); return b; };
 /** Sends one film to our own storage. */
 export async function upload(url: string, to: string, take: Take, question?: string, signal?: AbortSignal): Promise<{ made: string; view: FamilyView } | { error: string }> {
   const f = new FormData(); f.set("video", take.video, "film.mp4"); f.set("poster", take.poster, "film.jpg"); f.set("seconds", take.seconds.toFixed(1)); if (question) f.set("question", question);
@@ -38,11 +38,11 @@ const day = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "l
 /** The words that IRIS read in a film: from now, or from the day a sample film was made. */
 export const readText = (r?: ReadView) => (r?.state === "done" ? r.text : r?.state === "working" ? "" : r?.saved?.text) ?? "";
 /** Exactly what IRIS read. A bad reading is never the signer's fault, so we never say so. */
-export const Reads = ({ r }: { r?: ReadView }) => (!r ? null : <p className="irisread" role="status">{r.state === "working" ? <>IRIS is reading. This takes 10 to 20 seconds. <progress aria-label="IRIS is reading" /></> : (r.state === "saved" || r.state === "failed") && r.saved ? <>{r.state === "failed" && "IRIS did not answer this time. "}IRIS read this film on {day(r.saved.at)}: <b>“{r.saved.text}”</b></> : r.state === "failed" ? "IRIS did not answer this time. You can write it instead." : r.text ? <>IRIS read: <b>“{r.text}”</b></> : "We didn't read that well. You can write it instead."}</p>);
-/** Keeps asking until IRIS has answered. */
+export const Reads = ({ r }: { r?: ReadView }) => (!r ? null : <p className="irisread" role="status">{r.state === "working" ? <>IRIS is reading. This takes 10 to 20 seconds. <progress aria-label="IRIS is reading" /></> : (r.state === "saved" || r.state === "failed") && r.saved ? <>{r.state === "failed" && (r.limit ? "New readings are used up for now. " : "IRIS did not answer this time. ")}IRIS read this film on {day(r.saved.at)}: <b>“{r.saved.text}”</b></> : r.state === "failed" ? "IRIS did not answer this time. You can write it instead." : r.text ? <>IRIS read: <b>“{r.text}”</b></> : "We didn't read that well. You can write it instead."}</p>);
+/** Keeps asking until IRIS has answered. Sign-Speak takes 600 calls a minute: 20 judges at once make 400. */
 export function useReads(id: string | undefined, r: ReadView | undefined, url: string, onView: (v: FamilyView) => void) {
   const working = r?.state === "working";
-  useEffect(() => { if (!id || !working) return; const t = setInterval(() => void fetch(`${url}/read/${id}`).then(async (x) => { if (x.ok) onView((await x.json()).view); }).catch(() => {}), 2000); return () => clearInterval(t); }, [id, working, url, onView]);
+  useEffect(() => { if (!id || !working) return; const t = setInterval(() => void fetch(`${url}/read/${id}`).then(async (x) => { if (x.ok) onView((await x.json()).view); }).catch(() => {}), 3000); return () => clearInterval(t); }, [id, working, url, onView]);
 }
 /** The part people must not miss. Said before every video of a person goes out. */
 export const Keeps = () => <><b>They keep a permanent licence to use it, also to train AI. This can&apos;t be undone.</b> </>;

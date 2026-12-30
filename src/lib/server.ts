@@ -7,16 +7,18 @@ import { store, StoreError } from "./store.ts";
 /** The judges' link. Off unless JUDGE_CODE is set. Before approval it shows computer-generated signing and lets IRIS read it. Nobody's own film. */
 export const isJudge = (code: unknown) => { const want = process.env.JUDGE_CODE?.trim(); return !!want && want.length >= 8 && typeof code === "string" && sha256(code) === sha256(want); };
 
-/** Limits per address are loose: several judges may share one office. The daily limit protects the credit. */
-const LIMITS = { start: [3, 30], film: [40, 300], read: [30, 80], judge: [60, 200], change: [300, 5000] } as const;
+/** [per hour from one address, per day for everybody]. Limits per address are loose: several judges may share one office. The daily limit protects the credit.
+ * Sign-Speak bills the length of a film, and a sample film takes about 5 seconds: 120 judges' readings are 10 minutes a day, 80 others of up to 15 seconds are 20. */
+const LIMITS = { start: [3, 30], film: [40, 300], read: [30, 80], change: [300, 5000], judgeStart: [240, Infinity], judgeRead: [60, 120], judgeChange: [4000, Infinity] } as const;
+const JUDGE = { start: "judgeStart", film: "film", read: "judgeRead", change: "judgeChange" } as const;
 export class LimitError extends Error {}
-/** Judges have a count of their own, so visitors can't use up what a judge needs. Throws when the count can't be kept: then nothing that costs credit may run. */
-export async function limit(req: Request, kind: keyof typeof LIMITS, judge = false) {
-  const what = judge ? "judge" : kind, ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
+/** Judges have counts of their own, so visitors can't use up what a judge needs. Opening the sample family and clicking through it costs nothing, so no daily limit ever shuts that door. Throws when the count can't be kept: then nothing that costs credit may run. */
+export async function limit(req: Request, kind: keyof typeof JUDGE, judge = false) {
+  const what = judge ? JUDGE[kind] : kind, ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
   const [perHour, perDay] = LIMITS[what], hour = Math.floor(Date.now() / 3.6e6), day = Math.floor(Date.now() / 8.64e7);
   // The address is only ever kept as a short-lived scrambled code.
   if ((await store().count(`${what}:${hour}:${sha256(ip + day).slice(0, 16)}`, 1, 3700)) > perHour) throw new LimitError("Too many tries this hour. Please wait a little.");
-  if ((await store().count(`${what}:${day}`, 1, 90_000)) > perDay) throw new LimitError("Today's limit is used up. Your films are safe.");
+  if (perDay !== Infinity && (await store().count(`${what}:${day}`, 1, 90_000)) > perDay) throw new LimitError(kind === "read" ? "IRIS has read enough for today. Please write it instead." : "Today's limit is used up. Your films are safe.");
 }
 
 export const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });

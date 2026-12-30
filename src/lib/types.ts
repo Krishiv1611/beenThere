@@ -11,7 +11,7 @@ export type Sentence = { film: Film; consentRead?: string };
 export type Words = { english: string; meant?: string; sentAt: string };
 export type Attempt = { sentenceId: string; film: Film; n: number };
 /** What IRIS read. Exactly its words, without any score. */
-export type Reading = { jobId: string; text?: string; model?: string; at: string; failed?: true; /** Sample family only: what IRIS read when the film was made. An empty jobId means that nobody asked IRIS again yet. */ saved?: SavedRead };
+export type Reading = { jobId: string; text?: string; model?: string; at: string; failed?: true; /** Nobody asked IRIS, because the limit of this hour or day was used up. */ limit?: true; /** Sample family only: what IRIS read when the film was made. An empty jobId means that nobody asked IRIS again yet. */ saved?: SavedRead };
 export type SavedRead = { text: string; at: string };
 export type Verdict = { value: "understood" | "not-yet"; at: string };
 
@@ -22,7 +22,7 @@ export type Pair = {
   tries: Record<string, Attempt>; shared: Record<string, string>; readings: Record<string, Reading>; verdicts: Record<string, Verdict>;
 };
 
-export type ReadView = { text?: string; model?: string; at: string; state: "saved" | "working" | "done" | "failed"; saved?: SavedRead };
+export type ReadView = { text?: string; model?: string; at: string; state: "saved" | "working" | "done" | "failed"; limit?: true; saved?: SavedRead };
 export type TryView = { id: string; n: number; at: string; seconds: number; sent: boolean; reading?: ReadView; verdict?: Verdict["value"] };
 export type SentenceView = { id: string; at: string; seconds: number; english: string; meant?: string; sent: boolean; draft?: ReadView; slower?: { id: string; seconds: number }; tries: TryView[] };
 /** What one person's page may know. Nothing else leaves the server. */

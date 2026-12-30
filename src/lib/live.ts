@@ -42,7 +42,7 @@ export async function openLive(o: { video: MediaStreamTrack; secret: string; ice
     const p = sender.getParameters(); if (p.encodings?.[0]) Object.assign(p.encodings[0], { scaleResolutionDownBy: shrink, maxBitrate: 2_500_000 }); await sender.setParameters(p).catch(() => {});
     await pc.setLocalDescription(await pc.createOffer());
     await Promise.race([new Promise<void>((r) => { const f = () => pc.iceGatheringState === "complete" && r(); pc.addEventListener("icegatheringstatechange", f); f(); }), new Promise((r) => setTimeout(r, 2500))]);
-    const res = await fetch(LIVE_URL, { method: "POST", headers: { Authorization: `Bearer ${o.secret}`, "Content-Type": "application/sdp" }, body: pc.localDescription!.sdp });
+    const res = await fetch(LIVE_URL, { method: "POST", headers: { Authorization: `Bearer ${o.secret}`, "Content-Type": "application/sdp" }, body: pc.localDescription!.sdp, signal: AbortSignal.timeout(8000) });
     if (res.status !== 201) throw new Error(`live line said ${res.status}`);
     const loc = res.headers.get("Location"); if (loc) url = new URL(loc, LIVE_URL).href;
     await pc.setRemoteDescription({ type: "answer", sdp: await res.text() });

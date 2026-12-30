@@ -20,8 +20,9 @@ async function save(bytes: Uint8Array, name: string, type: string): Promise<stri
 }
 export async function fileBytes(src: string): Promise<Uint8Array> {
   if (!isUrl(src)) return readFile(local(src));
-  const r = await fetch(src, { cache: "no-store", headers: { Authorization: `Bearer ${token()}` }, signal: AbortSignal.timeout(15_000) }); if (!r.ok) throw new Error("film file missing");
-  return new Uint8Array(await r.arrayBuffer());
+  const get = async () => { const r = await fetch(src, { cache: "no-store", headers: { Authorization: `Bearer ${token()}` }, signal: AbortSignal.timeout(7000) }); if (!r.ok) throw new Error(`film file: ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
+  // One hiccup must not leave a black picture.
+  return get().catch(() => get());
 }
 export async function saveFilm(video: Uint8Array, poster: Uint8Array, seconds: number): Promise<Film> {
   const id = newId(), src = await save(video, id + ".mp4", "video/mp4");
