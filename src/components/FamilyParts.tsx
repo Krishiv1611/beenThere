@@ -10,6 +10,8 @@ export const FAMILY_AGREE = "I am 18 or over. Only people invited to this page c
 export type Act = (body: object) => Promise<Record<string, unknown> | null>;
 export type Common = { v: FamilyView; act: Act; src: (id: string) => string; url: string; onView: (v: FamilyView) => void; error: React.ReactNode; back: () => void };
 export const Made = ({ made }: { made?: true }) => (made ? <p><span className="tag">Computer-generated signer</span></p> : null);
+/** What a screen reader hears about her film. */
+export const signs = (teller: string, a: { question: string; english: string }) => (a.english ? `${teller} signs: ${a.english}` : `${teller} answers: ${a.question}`);
 export const Still = ({ src }: { src: string }) => <img src={src + "?poster"} alt="" loading="lazy" />;
 
 /** The tick for live reading, or for the sample family. It holds in this tab only, and never for a person's stored film: that one is asked for each time. */

@@ -81,6 +81,19 @@ export async function dropAnswer(f: Family, id: string) {
   for (const [q, x] of Object.entries(f.asks)) if (x.answer === id) await dropAsk(f, q);
   for (const k of ["reading", "answer"]) await drop(f, `${k}:${id}`);
 }
+/** Her film goes to the family, with or without English. The question keeps its own film until the person who asked has watched, so she can still take the answer back. */
+export async function sendAnswer(f: Family, id: string, english = "") {
+  await put(f, `words:${id}`, { english, sentAt: f.words[id]?.sentAt ?? now() } satisfies Words);
+  const ask = f.answers[id].ask, q = ask ? f.asks[ask] : undefined; if (!q || q.answer) return;
+  const { left: _, ...rest } = q; await put(f, `ask:${ask}`, { ...rest, answer: id } satisfies Ask);
+}
+/** Out of sight first. Then the question waits for her again, and her film stays with her alone. */
+export async function takeBack(f: Family, id: string) {
+  await drop(f, `words:${id}`);
+  for (const [q, x] of Object.entries(f.asks)) if (x.answer === id) { const { answer: _, ...rest } = x; await put(f, `ask:${q}`, rest satisfies Ask); }
+}
+/** Not this one, and the way back from it. She never has to say why. */
+export async function leaveAsk(f: Family, id: string, leave: boolean) { const { left: _, ...rest } = f.asks[id]; await put(f, `ask:${id}`, { ...rest, ...(leave ? { left: true as const } : {}) } satisfies Ask); }
 /** Somebody leaves, or she takes them off the page. Their films go with them. */
 export async function dropPerson(f: Family, id: string) {
   const p = f.people[id]; for (const h of [p.hash, p.invite]) if (h) await store().del(linkKey(h));
@@ -100,6 +113,9 @@ export const mayRead = (f: Family, film?: Clip, s = switches()) => !!film && (fi
 /** The film somebody made, if it is theirs to send to IRIS. */
 export const ownFilm = (w: Who, id: string): Clip | undefined => w.person.role === "teller" ? w.f.answers[id]?.film : w.f.asks[id]?.by === w.id ? w.f.asks[id].film : w.f.tries[id]?.by === w.id ? w.f.tries[id].film : undefined;
 
+/** Whose page may ask if IRIS is ready. Only she can send her film, but the family waits for the draft of a film that has no English yet. */
+export const awaited = (w: Who, id: string): Clip | undefined => ownFilm(w, id) ?? (w.f.words[id]?.english === "" ? w.f.answers[id]?.film : undefined);
+
 const shownIds = (f: Family) => Object.keys(f.answers).filter((id) => f.words[id]);
 const docs = (f: Family): Doc[] => shownIds(f).map((id) => ({ id, question: f.answers[id].question, also: Object.entries(f.also).filter(([k]) => k.startsWith(id + ":")).map(([, t]) => t), english: f.words[id].english })).sort((a, b) => f.words[b.id].sentAt.localeCompare(f.words[a.id].sentAt));
 /** Only answers she has shown can be found. The newest comes first when two fit equally well. */
@@ -118,7 +134,7 @@ const byTime = (a: { at: string }, b: { at: string }) => b.at.localeCompare(a.at
 export async function familyView(w: Who): Promise<FamilyView> {
   const { f, id: me, person } = w, teller = person.role === "teller", name = (id: string) => f.people[id]?.name ?? "Somebody";
   const answers = Object.entries(f.answers).filter(([id]) => teller || f.words[id]).map(([id, a]): AnswerView => ({
-    id, question: a.question, askedBy: a.askedBy, english: f.words[id]?.english ?? "", at: a.film.at, seconds: a.film.seconds, made: a.film.made, shown: !!f.words[id], canRead: teller && mayRead(f, a.film), draft: teller ? read(f, id, a.film) : undefined,
+    id, question: a.question, askedBy: a.askedBy, english: f.words[id]?.english ?? "", englishBy: f.words[id]?.by, at: a.film.at, seconds: a.film.seconds, made: a.film.made, shown: !!f.words[id], canRead: teller && mayRead(f, a.film), /* The family gets IRIS's draft only while there is no English, and the page says that nobody checked it. */ draft: teller || !f.words[id]?.english ? read(f, id, a.film) : undefined,
     backs: Object.entries(f.tries).filter(([t, x]) => x.answer === id && (teller ? f.shared[t] : x.by === me)).map(([t, x]): BackView => ({ id: t, by: name(x.by), mine: x.by === me, at: x.film.at, made: x.film.made, sent: !!f.shared[t], canRead: !teller && mayRead(f, x.film), verdict: f.verdicts[t]?.value, reading: !teller || f.verdicts[t] ? read(f, t, x.film) : undefined })).sort(byTime),
   })).sort(byTime);
   const asks = Object.entries(f.asks).filter(([, q]) => (teller ? q.sent && !q.left && !q.answer : q.by === me)).map(([id, q]): AskView => ({ id, text: q.text, by: name(q.by), at: q.sent ?? q.at, film: !!q.film, made: q.film?.made, canRead: !teller && mayRead(f, q.film), draft: teller ? undefined : read(f, id, q.film), state: q.answer ? "answered" : q.left ? "left" : q.sent ? "waiting" : "draft", answer: q.answer })).sort(byTime);

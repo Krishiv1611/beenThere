@@ -7,8 +7,8 @@ export type Meta = { id: string; at: string; senderName: string; learnerName: st
 export type Claim = { hash: string; at: string };
 export type Agreement = { version: string; at: string };
 export type Sentence = { film: Film; consentRead?: string };
-/** The sender's own words. sentAt: the other person can see it. */
-export type Words = { english: string; meant?: string; sentAt: string };
+/** The sender's own words. sentAt: the other person can see it. On a family's page the English may be empty: she sent the film alone. by: somebody else in the family wrote it. */
+export type Words = { english: string; meant?: string; sentAt: string; by?: string };
 export type Attempt = { sentenceId: string; film: Film; n: number };
 /** What IRIS read. Exactly its words, without any score. */
 export type Reading = { jobId: string; text?: string; model?: string; at: string; failed?: true; /** Sample family only: what IRIS read when the film was made. An empty jobId means that nobody asked IRIS again yet. */ saved?: SavedRead };
@@ -47,7 +47,7 @@ export type Family = {
   tries: Record<string, SignBack>; shared: Record<string, string>; verdicts: Record<string, Verdict>; readings: Record<string, Reading>;
 };
 export type BackView = { id: string; by: string; mine: boolean; at: string; made?: true; sent: boolean; canRead: boolean; verdict?: Verdict["value"]; reading?: ReadView };
-export type AnswerView = { id: string; question: string; askedBy?: string; english: string; at: string; seconds: number; made?: true; shown: boolean; canRead: boolean; draft?: ReadView; backs: BackView[] };
+export type AnswerView = { id: string; question: string; askedBy?: string; /** Empty while nobody has written or checked it. */ english: string; /** Who wrote the English, if it was not her. */ englishBy?: string; at: string; seconds: number; made?: true; shown: boolean; canRead: boolean; draft?: ReadView; backs: BackView[] };
 export type AskView = { id: string; text: string; by: string; at: string; film: boolean; made?: true; canRead: boolean; draft?: ReadView; state: "draft" | "waiting" | "left" | "answered"; answer?: string };
 export type FamilyView = { role: FamilyRole; me: string; teller: string; tellerJoined: boolean; sample: boolean; /** IRIS may read while somebody signs. */ canLive: boolean; people: { id: string; name: string; joined: boolean }[]; answers: AnswerView[]; asks: AskView[]; /** Ready films for judges. */ ready: { id: string; text: string }[] };
 /** One film of the sample family, made once by scripts/family.ts. */
