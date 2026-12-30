@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-/** score: how near, from 0 to 1. touch: how near the best word that says something comes to a word of her film. Without it, "What did you think when" alone would make two questions look alike. */
-export type Near = (question: string, film: { question: string; english: string }, little: Set<string>) => { score: number; touch: number };
+/** score: how near, from 0 to 1. touch: how near the best word that says something comes to a word of her film. Without it, "What did you think when" alone would make two questions look alike. least: the same for the word that has the worst partner, so one strange word shows. */
+export type Near = (question: string, film: { question: string; english: string }, little: Set<string>) => { score: number; touch: number; least: number };
 type Vec = Float64Array;
 const length = (v: Vec) => Math.hypot(...v) || 1e-9;
 const unit = (v: Vec) => { const n = length(v); return v.map((x) => x / n); };
@@ -22,13 +22,13 @@ function open(file: string): Near {
   return (question, film, little) => {
     const q = unit(vec(question)), all = `${film.question} ${film.english}`, whole = 0.7 * cos(q, unit(vec(film.question))) + 0.3 * cos(q, unit(vec(all)));
     // Does each word she was asked have a partner in her film? The table gives words that say little, such as "you", a short vector, so they count little.
-    const hers = single(all).map((w) => ({ says: !little.has(w), v: unit(vec(w)) })); let sum = 0, of = 0, touch = 0;
+    const hers = single(all).map((w) => ({ says: !little.has(w), v: unit(vec(w)) })); let sum = 0, of = 0, touch = 0, least = 1;
     for (const w of single(question)) {
-      const v = vec(w), n = length(v), u = unit(v), says = !little.has(w); let best = 0; of += n;
-      for (const h of hers) { const c = cos(u, h.v); best = Math.max(best, c); if (says && h.says) touch = Math.max(touch, c); }
-      sum += n * best;
+      const v = vec(w), n = length(v), u = unit(v), says = !little.has(w); let best = 0, near = 0; of += n;
+      for (const h of hers) { const c = cos(u, h.v); best = Math.max(best, c); if (h.says) near = Math.max(near, c); }
+      sum += n * best; if (says) { touch = Math.max(touch, near); least = Math.min(least, near); }
     }
-    return { score: of ? (whole + sum / of) / 2 : 0, touch };
+    return { score: of ? (whole + sum / of) / 2 : 0, touch, least };
   };
 }
 let table: Near | null | undefined;

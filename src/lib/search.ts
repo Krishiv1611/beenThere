@@ -44,19 +44,40 @@ const TURNS = /\b(want(?! to\b)|best|worst|favou?rite|better|worse|much|many|oft
 const TIME = /\b(when|years?|old|month|week|morning|evening|night|spring|summer|autumn|winter|january|february|march|april|in may|june|july|august|september|october|november|december|\d{4})\b/;
 /** "Can I have your coat?" asks her for something now. No film of hers can say yes for her. */
 const REQUEST = /^\W*((can|could|may) (i|we)|(will|would) you)\b/i;
-/** SURE and AHEAD decide "Did you mean this?". NEAR and TOUCH decide "may have told you", and less is enough when the word rule sees it too. Set on tests/data/search.json only. */
-const SURE = 0.73, AHEAD = 0.1, NEAR = 0.5, NEAR_BY_WORDS = 0.42, TOUCH = 0.42;
+/** The people a family asks about. "Your husband" and "my father" are both Dad, and "my brother" is not "your brother". */
+const PEOPLE: [string, RegExp][] = [["dad", /^(dad|daddy|father|papa|husband)$/], ["grandma", /^(grandma|grandmother|granny|nana)$/], ["grandpa", /^(grandpa|grandfather)$/], ["brother", /^brothers?$/], ["sister", /^sisters?$/], ["aunt", /^aunts?$/], ["uncle", /^uncles?$/]];
+const person = (w: string) => PEOPLE.find(([, is]) => is.test(w))?.[0];
+/** Who does it, whose things they are, and which people are named: "How did Dad choose my name?" is dad, my name, and dad. */
+function who(s: string) {
+  const w = s.toLowerCase().replace(/’/g, "'").replace(/[^\p{L}\p{N}']+/gu, " ").trim().split(" "), bare = (x = "") => x.replace(/'s$/, ""), owner = (x = "") => (x === "my" ? "i" : x === "your" ? "you" : x.endsWith("'s") ? person(bare(x)) : undefined);
+  /** One person or thing from word i on: whose or who it is, and the word after it. */
+  const one = (i: number): [string | undefined, number] => { const of = owner(w[i]), kin = person(bare(w[i + 1])); return of ? (kin && !w[i + 1].endsWith("'s") ? [kin, i + 2] : [kin ?? of, i + 2]) : [w[i] === "i" || w[i] === "you" ? w[i] : person(w[i] ?? ""), i + 1]; };
+  const at = w.findIndex((x) => /^(did|was|were|is|are|do|does|has|have|had|can|could|should|will|would)$/.test(x)), does = new Set<string>();
+  if (at >= 0) { const [a, next] = one(at + 1); if (a) does.add(a); if (a && w[next] === "and") { const [b] = one(next + 1); if (b) does.add(b); } }
+  const owns = new Map<string, string>(); w.forEach((x, i) => { const of = owner(x); if (of) for (const y of w.slice(i + 1, i + 4)) { if (STOP.has(bare(y)) && !/^first$/.test(y)) break; for (const z of words(bare(y))) if (!["dad", "grandma", "grandpa"].includes(z)) owns.set(z, of); } });
+  return { does, owns, named: new Set(w.flatMap((x) => person(bare(x)) ?? [])), past: at >= 0 && /^(did|was|were|had)$/.test(w[at]) };
+}
+/** "How do I make it?" and "How do you make it?" ask the same. "How did I learn it?" and "How did you learn it?" do not. */
+function samePeople(asked: string, film: string, english: string) {
+  const a = who(asked), b = who(film), told = who(`${film} ${english}`).named, loose = (x: string) => !a.past && (x === "i" || x === "you");
+  if ([...a.named].some((p) => !told.has(p)) || [...a.owns].some(([thing, of]) => b.owns.has(thing) && b.owns.get(thing) !== of)) return false;
+  return !a.does.size || !b.does.size || [...a.does].some((p) => b.does.has(p) || told.has(p) || (loose(p) && [...b.does].some(loose)));
+}
+/** "Did you mean this?" needs a partner in her film for every word that says something (LEAST), or nearly the same question (ALIKE). Either way the film must stand out from the others (AHEAD, ALONE). CLEAR, NEAR and TOUCH decide "may have told you", and less is enough when the word rule sees it too. Set on tests/data/search.json only. */
+const SURE = 0.62, LEAST = 0.5, AHEAD = 0.1, ALIKE = 0.85, ALONE = 0.3, CLEAR = 0.73, NEAR = 0.5, NEAR_BY_WORDS = 0.42, TOUCH = 0.42;
+/** "Can you show me how to make your soup?" asks how to make her soup. */
+const TEACH = /^\W*can you (show|teach|tell) me (how )?(to )?/i;
 /** Whoever answers, their mother is the family's grandma. "Your father" stays: IRIS also reads it for Dad. */
 const kin = (s: string) => s.replace(/\byour (mother|mom|mum)\b/gi, "Grandma");
 /** What the family sees. A wrong film would put words in her mouth, so one film must fit well and stand out from the others. */
 export function match(text: string, docs: Doc[], near = meaning()): Found {
   if (!near || !plain(text) || docs.some((d) => [d.question, ...d.also].some((q) => sameQuestion(q, text)))) return wordRule(text, docs);
-  const asked = kin(text), films = docs.map((d) => ({ ...d, question: kin(d.question), also: d.also.map(kin) })), plainly = wordRule(asked, films), turns = asked.toLowerCase().match(TURNS) ?? [], why = /^\W*why\b/i.test(asked), when = /^\W*when\b/i.test(asked), request = REQUEST.test(asked);
-  const fits = (d: Doc) => { const q = [d.question, ...d.also].join(" ").toLowerCase(), all = `${q} ${d.english.toLowerCase()}`; return !request && (!when || TIME.test(all)) && turns.every((w) => all.includes(w)) && (!why || /\b(why|how)\b/.test(q)); };
+  const asked = kin(text).replace(TEACH, ""), films = docs.map((d) => ({ ...d, question: kin(d.question), also: d.also.map(kin) })), plainly = wordRule(asked, films), turns = asked.toLowerCase().match(TURNS) ?? [], why = /^\W*why\b/i.test(asked), when = /^\W*when\b/i.test(asked), request = REQUEST.test(asked);
+  const fits = (d: Doc) => { if (![d.question, ...d.also].some((x) => samePeople(asked, x, d.english))) return false; const q = [d.question, ...d.also].join(" ").toLowerCase(), all = `${q} ${d.english.toLowerCase()}`; return !request && (!when || TIME.test(all)) && turns.every((w) => all.includes(w)) && (!why || /\b(why|how)\b/.test(q)); };
   const by = films.map((d) => ({ d, ...[d.question, ...d.also].map((question) => near(asked, { question, english: d.english }, STOP)).reduce((a, b) => (b.score > a.score ? b : a)) })).sort((a, b) => b.score - a.score), ahead = by.length ? by[0].score - (by[1]?.score ?? 0) : 0;
-  const sure = by.filter((x, i) => fits(x.d) && ((plainly.kind === "answered" && plainly.ids.includes(x.d.id)) || (i === 0 && x.score >= SURE && ahead >= AHEAD))).slice(0, 3).map((x) => x.d.id);
+  const sure = by.filter((x, i) => fits(x.d) && ((plainly.kind === "answered" && plainly.ids.includes(x.d.id)) || (i === 0 && ((x.score >= SURE && x.least >= LEAST && ahead >= AHEAD) || (x.score >= ALIKE && ahead >= ALONE))))).slice(0, 3).map((x) => x.d.id);
   if (sure.length) return { kind: "answered", ids: sure };
-  const close = by.filter((x) => x.score >= SURE || (x.touch >= TOUCH && x.score >= (plainly.ids.includes(x.d.id) ? NEAR_BY_WORDS : NEAR))).slice(0, 2).map((x) => x.d.id);
+  const close = by.filter((x) => x.score >= CLEAR || (x.touch >= TOUCH && x.score >= (plainly.ids.includes(x.d.id) ? NEAR_BY_WORDS : NEAR))).slice(0, 2).map((x) => x.d.id);
   return { kind: close.length ? "close" : "never", ids: close };
 }
 
