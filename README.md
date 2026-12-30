@@ -29,7 +29,7 @@ We wrote all questions and answers. Computer-generated signers signed 28 of them
 
 Only the 80 are a fair test of the rule in the app: we had seen the results of the others when we wrote it. **It puts the right film first more often than the word rule, and offers no more wrong ones.** This was our third try, and each time we changed the rule we wrote new questions: [first](evidence/search-40-new-questions-first-set.md), [second](evidence/search-40-new-questions-second-set.md), [third](evidence/search-80-new-questions-third-set.md), each with every miss. Nothing plays before a tap.
 
-"Mom never told you that" now shows only when the search finds no film near. When one or two are, the app says "Mom may have told you this", shows them, and has "Ask Mom" right below. It still says "may have told you" for 28 of the 40 questions that she never told, and "never told" for 3 of the 40 that she did tell (`npm run bench`). Every miss is on the judges' page (`/proof`) and in the output of both commands.
+"Mom never told you that" now shows only when the search finds no film near. When one or two are, the app says "Mom may have told you this", shows them, and has "Ask Mom" right below. It still says "may have told you" for 28 of the 40 questions that she never told, and "never told" for 3 of the 40 that she did tell (`npm run bench`). Every miss is on the judges' page (`/proof`), and in the output of both commands.
 
 ## Check it in two minutes
 
@@ -120,7 +120,7 @@ Real people's films go to IRIS only with `SIGN_SPEAK_APPROVED=yes`, after Sign-S
 ## Tests
 
 ```
-npm test                                # 69 unit tests: who may see what, the gate, the numbers, the form's limits
+npm test                                # 71 unit tests: who may see what, the gate, the numbers, the form's limits
 npm run build && npm run test:family    # a whole family in real Chrome with a fake camera, and accessibility rules
 npm run iris-test -- --score            # every number and miss on the judges' page, from saved rows. No key
 npm run iris-test -- --first 3          # signs the held-out questions to the real IRIS 5. Uses credit. Leave out "--first 3" for all 60. Goes on where it stopped
@@ -134,7 +134,5 @@ npm run tries -- clips/results.json 2   # puts every try on the judges' page, mi
 ```
 
 `npm run build` comes before every `test:` command. They need Chrome and ffmpeg.
-
-**Known failure:** on Windows with Node 24, 68 of the 69 unit tests pass. "An empty account stops the run" fails, because Node itself crashes when `scripts/iris-test.ts` stops.
 
 MIT licence.

@@ -29,4 +29,5 @@ await step("the sample path", async () => {
   } finally { gone = !!(await act(rosa, { action: "delete-all" })).deleted && (await get(emma)).status === 404; say(gone ? "ok" : "FAIL", "this copy is deleted again", gone ? `${((Date.now() - t0) / 1000).toFixed(0)}s for the whole path` : links.teller); }
 });
 await step("a page for two", async () => { const m = await post("/api/pair", { me: "Check", other: "Check", agreed: "2026-12-30" }), t = JSON.parse(m.text).token; if (!t) return say("FAIL", "a page for two can be made", m.text); const inv = JSON.parse((await post(`/api/pair/${t}`, { action: "invite" })).text).invite, i = JSON.parse((await get(`/api/pair/${inv}`)).text), d = JSON.parse((await post(`/api/pair/${t}`, { action: "delete-all" })).text), after = await get(`/api/pair/${inv}`); say(i.role === "invite" && d.deleted && after.status === 404 ? "ok" : "FAIL", "a page for two can be made, shared and deleted"); });
-console.log(bad ? `\n${bad} BROKEN` : "\nNothing broken"); process.exit(bad ? 1 : 0);
+// Not process.exit(): right after a fetch it crashes Node 24 on Windows, and the code is lost.
+console.log(bad ? `\n${bad} BROKEN` : "\nNothing broken"); process.exitCode = bad ? 1 : 0;

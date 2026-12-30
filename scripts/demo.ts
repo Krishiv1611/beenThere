@@ -4,7 +4,7 @@
  * and IRIS did not read them. The words that IRIS would have read are put there by this script, and Sign-Speak is switched off.
  * Everything lies in a temporary folder and is deleted at the end. Your ./data and your keys are not used.
  */
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -20,14 +20,10 @@ const free = await new Promise<boolean>((ok) => { const s = net.connect(PORT, "l
 if (!free) { console.error(`Port ${PORT} is taken. Stop the program that uses it, and try again.`); process.exit(1); }
 if (!existsSync(".next/BUILD_ID")) { console.error("Run this first: npm run build"); process.exit(1); }
 
-const { SCRIPT } = await import("../src/lib/family-sample.ts"), { saveFilm } = await import("../src/lib/files.ts"), { store } = await import("../src/lib/store.ts");
-const font = "node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2";
-const line = (text: string, size: number, y: number) => `drawtext=fontfile=${font}:text='${text}':fontsize=${size}:fontcolor=white:x=(w-tw)/2:y=${y}`;
+const { SCRIPT } = await import("../src/lib/family-sample.ts"), { saveFilm } = await import("../src/lib/files.ts"), { store } = await import("../src/lib/store.ts"), { makeCard } = await import("./test-card.ts");
 try {
   for (const [i, s] of SCRIPT.entries()) {
-    const mp4 = path.join(dir, "card.mp4"), jpg = path.join(dir, "card.jpg");
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=0x24304a:s=1280x720:r=30:d=3", "-vf", [line(`TEST CARD ${i + 1}`, 90, 220), line("Nobody signs here", 60, 350), line("IRIS did not read this", 60, 440)].join(), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4], { stdio: "pipe" });
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mp4, "-frames:v", "1", jpg], { stdio: "pipe" });
+    const { mp4, jpg } = await makeCard(i + 1, dir);
     const film = { ...(await saveFilm(readFileSync(mp4), readFileSync(jpg), 3)), made: true as const };
     await store().hset("family-sample", film.id, { film, ...s, reading: { jobId: "", text: s.kind === "ask" ? s.question : s.english, model: "none: test card", at: new Date().toISOString() } });
   }
