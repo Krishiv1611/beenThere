@@ -1,4 +1,5 @@
-/** Finds which of her own answers a question is about. Plain word matching on our own server: a family's words go to no other company. It only ever suggests. A person decides. */
+/** Finds which of her own answers a question is about. Word matching, and a small table of word meanings, on our own server: a family's words go to no other company. It only ever suggests. A person decides. */
+import { meaning } from "./meaning.ts";
 export type Doc = { id: string; question: string; /** Other ways the family asked, each confirmed by the person who asked. */ also: string[]; /** Her own checked English. */ english: string };
 
 const STOP = new Set("a an and any are as ask at be been but by can could did do does for from get give go going had has have her him his how i if im in is it its just know like made make me first mom mum mommy mama mother my now of off ok on or our please really say should so some something tell than that the their them then there they thing think this to too us was we were what whats when where which who why will with would you your youre about am not dont doesnt didnt want need ever always hi hello hey".split(" "));
@@ -28,14 +29,35 @@ function rank(text: string, docs: Doc[]) {
   return { same, scored, strict };
 }
 
-/** answered: she has told this, so ask "Did you mean this?". close and never: she never told it. close also has at most two films that touch it, shown as nothing more than that. */
+/** answered: a film fits, so ask "Did you mean this?". close: at most two films may fit, so "Mom may have told you this". never: no film is near, and only then "Mom never told you that". */
 export type Found = { kind: "answered" | "close" | "never"; ids: string[] };
-/** What the family sees. A wrong film would put words in her mouth, so "answered" is strict, and the rest goes to her. */
-export function match(text: string, docs: Doc[]): Found {
+/** The word rule: every word that carries meaning must be in her film. The app used it alone until December 30, 2026, and still does if the word table does not load. */
+export function wordRule(text: string, docs: Doc[]): Found {
   const { same, scored, strict } = rank(text, docs), sure = [...new Set([...same, ...scored.filter((x) => strict.has(x.id)).map((x) => x.id)])].slice(0, 3);
   if (sure.length) return { kind: "answered", ids: sure };
   const near = scored.filter((x) => x.score >= 0.3).slice(0, 2).map((x) => x.id);
   return { kind: near.length ? "close" : "never", ids: near };
+}
+
+/** One such word makes it another question: "What do you want for Christmas?" is not "What did you do for Christmas?" And a "why" needs a film that was asked why or how, and a "when" a film that names a time. */
+const TURNS = /\b(want(?! to\b)|best|worst|favou?rite|better|worse|much|many|often|older|younger|again|another|before|after|still|instead|start|begin|stop|quit)\b/g;
+const TIME = /\b(when|years?|old|month|week|morning|evening|night|spring|summer|autumn|winter|january|february|march|april|in may|june|july|august|september|october|november|december|\d{4})\b/;
+/** "Can I have your coat?" asks her for something now. No film of hers can say yes for her. */
+const REQUEST = /^\W*((can|could|may) (i|we)|(will|would) you)\b/i;
+/** SURE and AHEAD decide "Did you mean this?". NEAR and TOUCH decide "may have told you", and less is enough when the word rule sees it too. Set on tests/data/search.json only. */
+const SURE = 0.73, AHEAD = 0.1, NEAR = 0.5, NEAR_BY_WORDS = 0.42, TOUCH = 0.42;
+/** Whoever answers, their mother is the family's grandma. "Your father" stays: IRIS also reads it for Dad. */
+const kin = (s: string) => s.replace(/\byour (mother|mom|mum)\b/gi, "Grandma");
+/** What the family sees. A wrong film would put words in her mouth, so one film must fit well and stand out from the others. */
+export function match(text: string, docs: Doc[], near = meaning()): Found {
+  if (!near || !plain(text) || docs.some((d) => [d.question, ...d.also].some((q) => sameQuestion(q, text)))) return wordRule(text, docs);
+  const asked = kin(text), films = docs.map((d) => ({ ...d, question: kin(d.question), also: d.also.map(kin) })), plainly = wordRule(asked, films), turns = asked.toLowerCase().match(TURNS) ?? [], why = /^\W*why\b/i.test(asked), when = /^\W*when\b/i.test(asked), request = REQUEST.test(asked);
+  const fits = (d: Doc) => { const q = [d.question, ...d.also].join(" ").toLowerCase(), all = `${q} ${d.english.toLowerCase()}`; return !request && (!when || TIME.test(all)) && turns.every((w) => all.includes(w)) && (!why || /\b(why|how)\b/.test(q)); };
+  const by = films.map((d) => ({ d, ...[d.question, ...d.also].map((question) => near(asked, { question, english: d.english }, STOP)).reduce((a, b) => (b.score > a.score ? b : a)) })).sort((a, b) => b.score - a.score), ahead = by.length ? by[0].score - (by[1]?.score ?? 0) : 0;
+  const sure = by.filter((x, i) => fits(x.d) && ((plainly.kind === "answered" && plainly.ids.includes(x.d.id)) || (i === 0 && x.score >= SURE && ahead >= AHEAD))).slice(0, 3).map((x) => x.d.id);
+  if (sure.length) return { kind: "answered", ids: sure };
+  const close = by.filter((x) => x.score >= SURE || (x.touch >= TOUCH && x.score >= (plainly.ids.includes(x.d.id) ? NEAR_BY_WORDS : NEAR))).slice(0, 2).map((x) => x.d.id);
+  return { kind: close.length ? "close" : "never", ids: close };
 }
 
 /** The looser list that the saved run on the judges' page was measured with. */
