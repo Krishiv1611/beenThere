@@ -120,7 +120,7 @@ Real people's films go to IRIS only with `SIGN_SPEAK_APPROVED=yes`, after Sign-S
 ## Tests
 
 ```
-npm test                                # 65 unit tests: who may see what, the gate, the numbers, the form's limits
+npm test                                # 69 unit tests: who may see what, the gate, the numbers, the form's limits
 npm run build && npm run test:family    # a whole family in real Chrome with a fake camera, and accessibility rules
 npm run iris-test -- --score            # every number and miss on the judges' page, from saved rows. No key
 npm run iris-test -- --first 3          # signs the held-out questions to the real IRIS 5. Uses credit. Leave out "--first 3" for all 60. Goes on where it stopped
@@ -135,6 +135,6 @@ npm run tries -- clips/results.json 2   # puts every try on the judges' page, mi
 
 `npm run build` comes before every `test:` command. They need Chrome and ffmpeg.
 
-**Known failure:** on Windows with Node 24, 64 of the 65 unit tests pass. "An empty account stops the run" fails, because Node itself crashes when `scripts/iris-test.ts` stops.
+**Known failure:** on Windows with Node 24, 68 of the 69 unit tests pass. "An empty account stops the run" fails, because Node itself crashes when `scripts/iris-test.ts` stops.
 
 MIT licence.
