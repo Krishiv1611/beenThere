@@ -6,6 +6,8 @@ Questions and script: commit d2be20c. Rule: commit 908b47c, made before the ques
 
 **The right film first: 7 of 20, before 3 of 20. A wrong film offered as her answer: 3 of 40, before 2 of 40.** Again more right ones, and again one wrong one more. We did not write a third set to get a better number.
 
+*Added later the same day: we then changed the rule once more, so it needed new questions. The result is in [the third set](search-80-new-questions-third-set.md).*
+
 ```
 ===== SECOND NEW TEST, written after the rule of today: 40 questions to 2 Deaf mothers. We wrote all of them, no Deaf family did.
 Questions last changed in commit: d2be20c, 2026-12-30 15:17:30 +0530

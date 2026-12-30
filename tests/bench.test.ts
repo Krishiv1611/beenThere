@@ -19,4 +19,9 @@ describe("the held-out test", () => {
     expect(mothers.length).toBe(3); expect(new Set(all.map(([q]) => q)).size).toBe(60); expect(all.filter(([q]) => used.has(q))).toEqual([]);
     for (const m of mothers) for (const [, want] of m.questions) if (want !== null) expect(m.answers.map((a) => a.id)).toContain(want);
   });
+  it("has 80 more questions, half of them never told, none used in another set, and each names a film that is there", () => {
+    const read = (f: string) => readFileSync(`tests/data/${f}.json`, "utf8"), { mothers } = JSON.parse(read("bench-80")) as { mothers: { answers: { id: string }[]; questions: [string, string | null][] }[] }, all = mothers.flatMap((m) => m.questions), others = ["bench", "bench-40", "bench-40b", "search"].map(read).join();
+    expect(new Set(all.map(([q]) => q)).size).toBe(80); expect(all.filter(([, want]) => want === null)).toHaveLength(40); expect(all.filter(([q]) => others.includes(JSON.stringify(q)))).toEqual([]);
+    for (const m of mothers) for (const [, want] of m.questions) if (want !== null) expect(m.answers.map((a) => a.id)).toContain(want);
+  });
 });
