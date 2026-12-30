@@ -12,6 +12,19 @@ An entry for the Sign-Speak IRIS 5 Hackathon, December 2026. Written on or after
 
 **Status:** the app works on our own computer. No Deaf family has used it yet. The sample family is computer-generated and says so on every screen. Made by three hearing people who don't sign.
 
+## What we measured
+
+Computer-generated signers asked, and we wrote the questions and the answers. No real person signed.
+
+| | Old search rule | New rule, in the app |
+|---|---|---|
+| 28 signed questions, read by IRIS 5: right film first | 16 of 18 | 9 of 18, and 8 more as a close one |
+| The same 28: a wrong film as her answer | 3 of 28 | 1 of 28 |
+| 60 written questions, **not signed to IRIS yet**: right film first | 23 of 36 | 2 of 36, and 24 more as a close one |
+| The same 60: a wrong film as her answer | 15 of 60 | 1 of 60 |
+
+The new rule hardly ever puts words in her mouth. The price: it often says "never told" about something she did tell. [The report, with every miss](evidence/free-result-not-the-60-question-iris-run-on-28-sav-81e06d.md). Run it again without a key: `npm run iris-test -- --score`.
+
 ## Check it in two minutes
 
 1. Open the judges' link and press "Ask a sample family".
