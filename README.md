@@ -62,6 +62,7 @@ npm test                                # who may see what, the gate, the number
 npm run build && npm run test:family    # a whole family in real Chrome with a fake camera, and accessibility rules
 npm run iris-test                       # 28 signed questions through IRIS and the search. Uses credit. Results: content/iris-questions.json
 npm run search-test                     # does the search find her answer? Prints every miss
+npm run bench                           # held-out: 60 questions to three Deaf mothers, old search rule against new. No key. Prints every miss
 npm run test:pair      # two people in real Chrome with a fake camera, and accessibility rules
 npm run test:online                     # online storage, with stand-ins (needs openssl)
 npm run try-test -- clips               # our own test: can IRIS read beginners? Uses credit
