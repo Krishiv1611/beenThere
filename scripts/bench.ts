@@ -1,12 +1,10 @@
 /** Held-out test: 60 questions to three Deaf mothers, the old search rule against the new one, with every miss. Needs no key, no network and no film.  npm run bench */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { find, match, type Doc, type Found } from "../src/lib/search.ts";
-import { count, outcome, type Row } from "./bench-count.ts";
+import { match, type Doc } from "../src/lib/search.ts";
+import { count, oldRule as old, outcome, type Row } from "../src/lib/proof.ts";
 
 const FILE = "tests/data/bench.json", { mothers } = JSON.parse(readFileSync(FILE, "utf8")) as { mothers: { name: string; answers: Omit<Doc, "also">[]; questions: [string, string | null][] }[] };
-/** The old rule had no "close": whatever it offered, it offered as an answer. */
-const old = (q: string, docs: Doc[]): Found => { const ids = find(q, docs); return { kind: ids.length ? "answered" : "never", ids }; };
 const git = (...a: string[]) => { try { return execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; } };
 
 const last = git("log", "-1", "--format=%h, %ad", "--date=iso", "--", FILE), changed = git("status", "--porcelain", "--", FILE);

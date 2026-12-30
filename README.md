@@ -15,10 +15,9 @@ An entry for the Sign-Speak IRIS 5 Hackathon, December 2026. Written on or after
 ## Check it in two minutes
 
 1. Open the judges' link and press "Ask a sample family".
-2. Pick "How did you meet Dad?" and let IRIS read it. Say yes, and she answers.
-3. Pick "What did you think when you first saw me?" She has not answered it, and the app says so. Press "Ask Mom".
-4. Press "You are Mom", and answer. IRIS drafts the English, and you correct it.
-5. Press "You are Sam", and watch her answer.
+2. Pick "What did you think when you first saw me?" You see what IRIS read, and "Mom never told you that." Press "Ask Mom".
+3. Press "You are Rosa (Mom)", and answer. IRIS drafts the English, and you correct it.
+4. Press "You are Emma" and pick the same question. Now it offers Rosa's new film. Nothing plays before your yes.
 
 ## How it works
 
@@ -60,7 +59,8 @@ npm run dev                    # http://localhost:3210
 ```
 npm test                                # who may see what, the gate, the numbers
 npm run build && npm run test:family    # a whole family in real Chrome with a fake camera, and accessibility rules
-npm run iris-test                       # 28 signed questions through IRIS and the search. Uses credit. Results: content/iris-questions.json
+npm run iris-test -- --score            # every number and miss on the judges' page, from saved rows. No key
+npm run iris-test -- --first 3          # signs the held-out questions to the real IRIS 5. Uses credit. Leave out "--first 3" for all 60. Goes on where it stopped
 npm run search-test                     # does the search find her answer? Prints every miss
 npm run bench                           # held-out: 60 questions to three Deaf mothers, old search rule against new. No key. Prints every miss
 npm run test:pair      # two people in real Chrome with a fake camera, and accessibility rules
