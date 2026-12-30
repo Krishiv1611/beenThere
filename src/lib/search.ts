@@ -39,8 +39,11 @@ export function wordRule(text: string, docs: Doc[]): Found {
   return { kind: near.length ? "close" : "never", ids: near };
 }
 
-/** One such word makes it another question: "What do you want for Christmas?" is not "What did you do for Christmas?" And a "why" needs a film that was asked why or how. */
-const TURNS = /\b(want(?! to\b)|best|worst|favou?rite|better|worse|much|many|often|older|younger|again|another|before|after|still|instead)\b/g;
+/** One such word makes it another question: "What do you want for Christmas?" is not "What did you do for Christmas?" And a "why" needs a film that was asked why or how, and a "when" a film that names a time. */
+const TURNS = /\b(want(?! to\b)|best|worst|favou?rite|better|worse|much|many|often|older|younger|again|another|before|after|still|instead|start|begin|stop|quit)\b/g;
+const TIME = /\b(when|years?|old|month|week|morning|evening|night|spring|summer|autumn|winter|january|february|march|april|in may|june|july|august|september|october|november|december|\d{4})\b/;
+/** "Can I have your coat?" asks her for something now. No film of hers can say yes for her. */
+const REQUEST = /^\W*((can|could|may) (i|we)|(will|would) you)\b/i;
 /** SURE and AHEAD decide "Did you mean this?". NEAR and TOUCH decide "may have told you", and less is enough when the word rule sees it too. Set on tests/data/search.json only. */
 const SURE = 0.73, AHEAD = 0.1, NEAR = 0.5, NEAR_BY_WORDS = 0.42, TOUCH = 0.42;
 /** Whoever answers, their mother is the family's grandma. "Your father" stays: IRIS also reads it for Dad. */
@@ -48,8 +51,8 @@ const kin = (s: string) => s.replace(/\byour (mother|mom|mum)\b/gi, "Grandma");
 /** What the family sees. A wrong film would put words in her mouth, so one film must fit well and stand out from the others. */
 export function match(text: string, docs: Doc[], near = meaning()): Found {
   if (!near || !plain(text) || docs.some((d) => [d.question, ...d.also].some((q) => sameQuestion(q, text)))) return wordRule(text, docs);
-  const asked = kin(text), films = docs.map((d) => ({ ...d, question: kin(d.question), also: d.also.map(kin) })), plainly = wordRule(asked, films), turns = asked.toLowerCase().match(TURNS) ?? [], why = /^\W*why\b/i.test(asked);
-  const fits = (d: Doc) => { const q = [d.question, ...d.also].join(" ").toLowerCase(), all = `${q} ${d.english.toLowerCase()}`; return turns.every((w) => all.includes(w)) && (!why || /\b(why|how)\b/.test(q)); };
+  const asked = kin(text), films = docs.map((d) => ({ ...d, question: kin(d.question), also: d.also.map(kin) })), plainly = wordRule(asked, films), turns = asked.toLowerCase().match(TURNS) ?? [], why = /^\W*why\b/i.test(asked), when = /^\W*when\b/i.test(asked), request = REQUEST.test(asked);
+  const fits = (d: Doc) => { const q = [d.question, ...d.also].join(" ").toLowerCase(), all = `${q} ${d.english.toLowerCase()}`; return !request && (!when || TIME.test(all)) && turns.every((w) => all.includes(w)) && (!why || /\b(why|how)\b/.test(q)); };
   const by = films.map((d) => ({ d, ...[d.question, ...d.also].map((question) => near(asked, { question, english: d.english }, STOP)).reduce((a, b) => (b.score > a.score ? b : a)) })).sort((a, b) => b.score - a.score), ahead = by.length ? by[0].score - (by[1]?.score ?? 0) : 0;
   const sure = by.filter((x, i) => fits(x.d) && ((plainly.kind === "answered" && plainly.ids.includes(x.d.id)) || (i === 0 && x.score >= SURE && ahead >= AHEAD))).slice(0, 3).map((x) => x.d.id);
   if (sure.length) return { kind: "answered", ids: sure };

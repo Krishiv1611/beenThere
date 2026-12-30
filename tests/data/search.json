@@ -93,7 +93,17 @@
       ["Who was your first boyfriend?", null],
       ["Can I bring the kids on Sunday?", null],
       ["Why don't you wear hearing aids?", null],
-      ["What are you cooking tonight?", null]
+      ["What are you cooking tonight?", null],
+      ["When did you learn to drive?", null],
+      ["When did you and Dad split up?", null],
+      ["When did your brother move away?", null],
+      ["Can I drive your car?", null],
+      ["Can we cook the chicken curry tonight?", null],
+      ["Can I have your curry?", null],
+      ["Did you stop making chicken curry?", null],
+      ["When did you start reading lips?", null],
+      ["Will you come for Christmas?", null],
+      ["May I bring a dog?", null]
     ]
   }
 }
