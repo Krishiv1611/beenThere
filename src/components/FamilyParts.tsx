@@ -44,10 +44,12 @@ export function useReads(id: string | undefined, r: ReadView | undefined, url: s
   const working = r?.state === "working";
   useEffect(() => { if (!id || !working) return; const t = setInterval(() => void fetch(`${url}/read/${id}`).then(async (x) => { if (x.ok) onView((await x.json()).view); }).catch(() => {}), 2000); return () => clearInterval(t); }, [id, working, url, onView]);
 }
+/** The part people must not miss. Said before every video of a person goes out. */
+export const Keeps = () => <><b>They keep a permanent licence to use it, also to train AI. This can&apos;t be undone.</b> </>;
 /** One tick for one film, then it goes to IRIS. */
 export function LetRead({ id, label, act, made, step = "read" }: { id: string; label: string; act: Act; made?: true; step?: string }) {
   const [yes, setYes] = useState(false), [busy, setBusy] = useState(false);
-  return <div className="letiris"><label className="check"><input type="checkbox" checked={yes} onChange={(e) => setYes(e.target.checked)} /><span>Send this one film to Sign-Speak, so that IRIS can read it. {made ? "It shows a computer-generated signer. " : ""}I am 18 or over, and I agree to Sign-Speak&apos;s <Terms />.</span></label>
+  return <div className="letiris"><label className="check"><input type="checkbox" checked={yes} onChange={(e) => setYes(e.target.checked)} /><span>{made ? <>Let IRIS read the sample films. They show computer-generated signers, so no video of a person is sent. </> : <>Send this one film to Sign-Speak, a US company, so that IRIS 5 can read it. <Keeps /></>}I am 18 or over, and I agree to their <Terms />.</span></label>
     <button data-step={step} className={step === "read" ? "btn yellow" : "btn line"} disabled={!yes || busy} onClick={async () => { setBusy(true); if (made) agreed.set(true); await act({ action: "read", id, consent: READ_CONSENT }); setBusy(false); }}>{label}</button></div>;
 }
 /** A saved reading is shown at once. This is the way to a real one, now. */
