@@ -1,4 +1,4 @@
-/** Two tests with written questions, and every miss. The 40 were committed after the rule and before the first run. The 60 have been seen since. Needs no key, no network and no film.  npm run bench */
+/** Three tests with written questions, and every miss. Each was committed before its first run, and only the first one below is newer than the rule. Needs no key, no network and no film.  npm run bench */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { match, wordRule, type Doc } from "../src/lib/search.ts";
@@ -8,7 +8,8 @@ type Mothers = { name: string; answers: Omit<Doc, "also">[]; questions: [string,
 const git = (...a: string[]) => { try { return execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; } };
 const RULES = [["FIRST RULE (find): offered whatever looked similar", oldRule], ["WORD RULE (wordRule): in the app until December 30", wordRule], ["RULE IN THE APP NOW (match): words and their meaning", match]] as const;
 
-for (const [file, what] of [["tests/data/bench-40.json", "NEW TEST"], ["tests/data/bench.json", "EARLIER TEST, whose results we had seen before we wrote the rule of today"]]) {
+const TESTS = [["tests/data/bench-40b.json", "SECOND NEW TEST, written after the rule of today"], ["tests/data/bench-40.json", "FIRST NEW TEST. Its first run is in evidence/. The rule of today was changed after it, so it is no longer new"], ["tests/data/bench.json", "EARLIER TEST, whose results we had seen before we wrote the rule of today"]];
+for (const [file, what] of TESTS) {
   const { mothers } = JSON.parse(readFileSync(file, "utf8")) as { mothers: Mothers }, last = git("log", "-1", "--format=%h, %ad", "--date=iso", "--", file), changed = git("status", "--porcelain", "--", file);
   console.log(`\n===== ${what}: ${mothers.flatMap((m) => m.questions).length} questions to ${mothers.length} Deaf mothers. We wrote all of them, no Deaf family did.`);
   console.log(`Questions last changed in commit: ${last || "unknown (no Git history here)"}${changed ? ". WARNING: changed since then, so this is no longer the held-out test" : ""}`);

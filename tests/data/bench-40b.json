@@ -1,0 +1,79 @@
+{
+  "about": "We wrote these, no Deaf family did. The second and last set of December 30, 2026: written after commit 908b47c, and committed before any rule ran on them. want null means she never told it. Never tune on these.",
+  "mothers": [
+    {
+      "name": "Faye, 79, taught at a Deaf preschool",
+      "answers": [
+        { "id": "teach", "question": "What did you love about teaching?", "english": "Their hands got faster than mine. By June I had to ask them to slow down." },
+        { "id": "bus", "question": "How did you get around the city?", "english": "The number 9 bus. The driver learned to sign good morning." },
+        { "id": "fire", "question": "What happened the night of the fire?", "english": "I smelled smoke. I banged on every door, and nobody died." },
+        { "id": "letters", "question": "Did you keep Dad's letters?", "english": "All of them, in the blue suitcase. You may read them when I am gone." },
+        { "id": "stitch", "question": "How do I fix a dropped stitch?", "english": "Use a small hook. Pull it up slowly, one row at a time." },
+        { "id": "cancer", "question": "How did you tell Grandma that you had cancer?", "english": "I waited a week. Then we sat in the car, and I signed it small." },
+        { "id": "namesign", "question": "Where does your name sign come from?", "english": "From my curly hair. A girl at camp gave it to me." },
+        { "id": "fishing", "question": "What did you and Grandpa do together?", "english": "We fished. Two hours, no words, and I loved it." },
+        { "id": "vote", "question": "What was the first time you voted like?", "english": "A woman wrote everything down for me. I wore my good hat." },
+        { "id": "fail", "question": "What do I do when I fail?", "english": "Cry one evening. Then start again on Monday." }
+      ],
+      "questions": [
+        ["Did you like being a teacher?", "teach"],
+        ["Which bus did you take?", "bus"],
+        ["Was there really a fire in your building?", "fire"],
+        ["Where are the letters Dad wrote you?", "letters"],
+        ["I dropped a stitch. How do I save it?", "stitch"],
+        ["How did Grandma find out you were ill?", "cancer"],
+        ["Who gave you your name sign?", "namesign"],
+        ["Did you go fishing with Grandpa?", "fishing"],
+        ["Do you remember voting for the first time?", "vote"],
+        ["I didn't pass my exam. What now?", "fail"],
+        ["How many children were in your class?", null],
+        ["Did you ever get lost in the city?", null],
+        ["Who started the fire?", null],
+        ["What did you write back to Dad?", null],
+        ["How do I knit a sweater?", null],
+        ["Was Dad with you when you had cancer?", null],
+        ["What is my name sign?", null],
+        ["What did Grandpa do for a living?", null],
+        ["Who did you vote for?", null],
+        ["Did you ever fail at school?", null]
+      ]
+    },
+    {
+      "name": "Hilda, 88, moved to Canada",
+      "answers": [
+        { "id": "winter", "question": "What was your first winter in Canada like?", "english": "My eyelashes froze. I laughed so hard that they froze again." },
+        { "id": "bike", "question": "How did I learn to ride a bike?", "english": "Your brother pushed you down the hill. You did not stop until the lake." },
+        { "id": "doctor", "question": "How did you call a doctor at night?", "english": "I ran to the neighbors and pointed at the baby. They called for me." },
+        { "id": "pray", "question": "How do you pray?", "english": "With my hands, of course. God has good eyes." },
+        { "id": "braid", "question": "How do I braid my daughter's hair?", "english": "Wet it first. Sit behind her, and give her something to hold." },
+        { "id": "factory", "question": "What was the work at the factory like?", "english": "Hot and very loud, they said. We Deaf women talked all day across the machines." },
+        { "id": "parents", "question": "Did your parents like Dad?", "english": "Not at first. Then he repaired their roof." },
+        { "id": "swim", "question": "What do you wish you had learned?", "english": "To swim. I still look at the lake and think about it." },
+        { "id": "cat", "question": "How did the cat get his name?", "english": "He slept on the piano, so we called him Mozart. None of us ever heard him." },
+        { "id": "awake", "question": "What do I do when I can't sleep?", "english": "Get up and fold something. The bed will wait." }
+      ],
+      "questions": [
+        ["Was it cold when you came to Canada?", "winter"],
+        ["Who taught me to ride my bike?", "bike"],
+        ["What did you do when one of us was sick at night?", "doctor"],
+        ["Do you pray in sign language?", "pray"],
+        ["Can you show me how to braid hair?", "braid"],
+        ["Did you like working in the factory?", "factory"],
+        ["What did Grandma and Grandpa think of Dad?", "parents"],
+        ["Is there something you always wanted to learn?", "swim"],
+        ["Why is the cat called Mozart?", "cat"],
+        ["I lie awake all night. What helps?", "awake"],
+        ["Why did you move to Canada?", null],
+        ["When did I get my first bike?", null],
+        ["Who was your doctor?", null],
+        ["Do you believe in heaven?", null],
+        ["Who braided your hair when you were little?", null],
+        ["How much did you earn at the factory?", null],
+        ["What did Dad's parents think of you?", null],
+        ["Did you ever swim in the sea?", null],
+        ["How did the cat die?", null],
+        ["What do you dream about?", null]
+      ]
+    }
+  ]
+}
