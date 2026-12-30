@@ -20,7 +20,9 @@ type Saved = { date: string | null; model: string; signers: string; rows: Asked[
 const { mothers } = json("tests/data/bench.json") as { mothers: { name: string; answers: Films; questions: [string, string | null][] }[] };
 const films = Object.fromEntries(mothers.map((m) => [m.name, m.answers])), all = mothers.flatMap((m) => m.questions.map(([asked, want]) => ({ mother: m.name, asked, want }))).map((q, i) => ({ ...q, signer: SIGNERS[i % SIGNERS.length] }));
 
-if (process.argv.includes("--score")) report(); else await run();
+/** Ends the run with these words and the exit code 1. Never process.exit(): right after a fetch it crashes Node 24 on Windows, and the code is lost (3221226505). */
+class Stop extends Error {}
+if (process.argv.includes("--score")) report(); else await run().catch((e) => { if (!(e instanceof Stop)) throw e; console.error(e.message); process.exitCode = 1; });
 
 async function run() {
   if (!mayReadSamples(switches(), true)) stop("SIGN_SPEAK_API_KEY is missing in .env.local, or SIGN_SPEAK_OFF is yes. Nothing was asked and nothing was saved.");
@@ -64,7 +66,7 @@ async function wait<T extends Job>(j: T, get: (id: string) => Promise<T>) {
   if (j.status === "queued" || j.status === "in_progress") throw new Error(`job ${j.id} was still ${j.status} after 3 minutes`);
   return j;
 }
-function stop(why: string): never { console.error(why); process.exit(1); }
+function stop(why: string): never { throw new Stop(why); }
 
 function report() {
   const heldout: Asked[] = existsSync(OUT) ? json(OUT).rows : [], early = json("content/iris-questions.json"), mom = { mom: json("tests/data/search.json").answers as Films };
