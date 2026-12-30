@@ -1,0 +1,79 @@
+{
+  "about": "We wrote these, no Deaf family did. Written on December 30, 2026, after the rule with the word table was committed, and committed before any rule ran on them. want null means she never told it. Never tune on these.",
+  "mothers": [
+    {
+      "name": "Irene, 76, worked at a post office",
+      "answers": [
+        { "id": "post", "question": "What did you do at the post office?", "english": "I sorted letters at night. It was so loud that the others wore earplugs. I didn't need them." },
+        { "id": "roses", "question": "How do you keep your roses alive?", "english": "Cut them in February. Be brave, and cut more than you want." },
+        { "id": "twins", "question": "What was it like to have twins?", "english": "I never slept. Your father took one and I took the other." },
+        { "id": "flood", "question": "What happened in the flood?", "english": "The water came up to the second step. We carried the photos upstairs first." },
+        { "id": "cards", "question": "Who taught you to play cards?", "english": "My brother. He cheated, so I learned to cheat too." },
+        { "id": "smoking", "question": "How did you stop smoking?", "english": "The doctor showed me a picture of my lungs. I threw the pack away in his office." },
+        { "id": "theater", "question": "What was the first play you saw in sign language?", "english": "Romeo and Juliet, by a Deaf theater. I was sixteen, and I cried." },
+        { "id": "neighbor", "question": "How did you talk to Mrs. Olsen next door?", "english": "With notes over the fence. I have a whole box of them." },
+        { "id": "fight", "question": "What do I do when we fight all the time?", "english": "Turn the light on. Look at each other. Nobody can sign in the dark." },
+        { "id": "pancakes", "question": "How do I make your pancakes?", "english": "Let the batter rest. The first one is always for the dog." }
+      ],
+      "questions": [
+        ["Tell me about your job at the post office.", "post"],
+        ["My roses keep dying. What am I doing wrong?", "roses"],
+        ["Was it hard with two babies at once?", "twins"],
+        ["Did our house ever flood?", "flood"],
+        ["Where did you learn to play cards?", "cards"],
+        ["What made you quit cigarettes?", "smoking"],
+        ["Have you ever seen Shakespeare in ASL?", "theater"],
+        ["How did you and the neighbor understand each other?", "neighbor"],
+        ["We keep arguing. What should we do?", "fight"],
+        ["What's the trick with your pancakes?", "pancakes"],
+        ["How much did the post office pay you?", null],
+        ["Which flowers did you have at your wedding?", null],
+        ["Who was born first, me or my twin?", null],
+        ["Did you have insurance for the flood?", null],
+        ["Can we play cards on Sunday?", null],
+        ["When did you start smoking?", null],
+        ["Did you ever act in a play?", null],
+        ["Is Mrs. Olsen still alive?", null],
+        ["How do I make your waffles?", null],
+        ["What was your mother's maiden name?", null]
+      ]
+    },
+    {
+      "name": "Dolores, 83, once drove to Oregon",
+      "answers": [
+        { "id": "van", "question": "Where did you go in the old van?", "english": "All the way to Oregon. We slept by the river, and your sister lost a shoe." },
+        { "id": "interpret", "question": "Did I interpret for you when I was small?", "english": "Once, at the bank. I never asked you again. It was not your job." },
+        { "id": "book", "question": "What was your favorite book?", "english": "Little Women. I read it under the table at dinner, because nobody signed." },
+        { "id": "arm", "question": "How did you break your arm?", "english": "I fell off a horse at my cousin's farm. The horse was fine." },
+        { "id": "retire", "question": "Why did you retire early?", "english": "My eyes were tired. I need my eyes to listen." },
+        { "id": "home", "question": "How did you feel when you moved to the nursing home?", "english": "Lonely. The nurses wave. Nobody signs." },
+        { "id": "tv", "question": "What did you watch before there were captions?", "english": "Cartoons and wrestling. You don't need words for those." },
+        { "id": "speech", "question": "How do I talk in front of a lot of people?", "english": "Look at one friendly face. Forget the rest." },
+        { "id": "coat", "question": "Where did you get your red coat?", "english": "At a market in Chicago. I paid too much, and I never regretted it." },
+        { "id": "milk", "question": "What was my first sign?", "english": "Milk. You signed it all day, even when you were full." }
+      ],
+      "questions": [
+        ["Where did we go on our road trip?", "van"],
+        ["Did you take the van to Oregon?", "van"],
+        ["Did I ever have to interpret for you?", "interpret"],
+        ["What did you like to read?", "book"],
+        ["Have you ever fallen off a horse?", "arm"],
+        ["Why did you stop working?", "retire"],
+        ["Are you lonely there?", "home"],
+        ["How did you watch TV without captions?", "tv"],
+        ["I have to give a speech and I'm so nervous.", "speech"],
+        ["What did I sign first as a baby?", "milk"],
+        ["Who fixed the van when it broke down?", null],
+        ["Did you have an interpreter when I was born?", null],
+        ["What is the best book for my daughter?", null],
+        ["Did you ever have your own horse?", null],
+        ["Do you miss working?", null],
+        ["What do you eat at the nursing home?", null],
+        ["What is your favorite TV show now?", null],
+        ["Can I have your red coat?", null],
+        ["What was my sister's first sign?", null],
+        ["Were you happy when you got married?", null]
+      ]
+    }
+  ]
+}
