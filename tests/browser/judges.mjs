@@ -38,7 +38,7 @@ export async function judges(l, name, check, { before, says, saved = true, outag
       await p.goto(`${l.ats[i % l.ats.length]}/?judge=${CODE}`); await tap("open-sample"); await see("Pick a signed question"); where = "her unanswered question"; await tap("ready-ask"); await headline(); await see(SAVED);
       where = "a new reading"; await tap("open-read-again"); await p.getByRole("checkbox").check(); await tap("read-again"); if (says) await see(says); if (saved) await see(SAVED); await headline();
       where = "asking her"; if (outage) { await down(); await tap("ask-her"); await see("Our storage is not answering. Please try again in a minute."); await up(); } await tap("ask-her"); await see("Mom has your question.");
-      where = "Rosa's side"; await tap("be-teller"); await see("Emma asks"); await tap("ready-answer"); await see(SAVED); await tap("show"); await see("Nobody is waiting for you.");
+      where = "Rosa's side"; await tap("be-teller"); await see("Emma asks"); await tap("ready-answer"); await tap("use-film"); await see("Emma has your film"); await tap("english"); await see(SAVED); await tap("show"); await see("Nobody is waiting for you.");
       where = "her film"; await tap("be-family"); await tap("watch-answer"); await see("They were so small"); await see("Computer-generated signer"); await p.locator("section.watch").getByRole("button", { name: "Play", exact: true }).click(); await p.waitForFunction(() => { const v = document.querySelector("section.watch video"); return v && v.readyState >= 2 && v.currentTime > 0; });
       await c.close();
       return (Date.now() - t0) / 1000;

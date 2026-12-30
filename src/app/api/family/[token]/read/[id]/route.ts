@@ -1,11 +1,11 @@
-import { familyView, mayRead, openFamily, ownFilm, put } from "@/lib/family.ts";
+import { awaited, familyView, mayRead, openFamily, put } from "@/lib/family.ts";
 import { handle, json } from "@/lib/server.ts";
 import { getReading } from "@/lib/signspeak.ts";
 
 export const dynamic = "force-dynamic";
-/** Asks if IRIS is ready, and saves its words as they are. Only for the person whose film it is. */
+/** Asks if IRIS is ready, and saves its words as they are. For the person whose film it is, and for the family while her film has no English. */
 export const GET = (_: Request, { params }: { params: Promise<{ token: string; id: string }> }) => handle(async () => {
-  const { token, id } = await params, w = await openFamily(token), film = w && !w.invited ? ownFilm(w, id) : undefined, r = w?.f.readings[id];
+  const { token, id } = await params, w = await openFamily(token), film = w && !w.invited ? awaited(w, id) : undefined, r = w?.f.readings[id];
   if (!w || !film || !r) return json({ error: "That reading is not here." }, 404);
   if (r.text === undefined && !r.failed && r.jobId) {
     // Nobody waits for ever: after a minute, or when IRIS was switched off meanwhile, the page says that it did not work.

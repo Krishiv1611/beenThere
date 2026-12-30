@@ -1,4 +1,4 @@
-import { deleteFamily, drop, dropAnswer, dropAsk, dropBack, dropPerson, familyView, FAMILY_AGREEMENT, invitePerson, join, learn, loadFamily, MAX, mayRead, openFamily, ownFilm, put, reinvite, savedReading, search } from "@/lib/family.ts";
+import { deleteFamily, dropAnswer, dropAsk, dropBack, dropPerson, familyView, FAMILY_AGREEMENT, invitePerson, join, learn, leaveAsk, loadFamily, MAX, mayRead, openFamily, ownFilm, put, reinvite, savedReading, search, sendAnswer, takeBack } from "@/lib/family.ts";
 import { sampleFilms } from "@/lib/family-sample.ts";
 import { inDanger } from "@/lib/danger.ts";
 import { fileBytes, newId } from "@/lib/files.ts";
@@ -59,6 +59,11 @@ export const POST = (req: Request, { params }: Ctx) => handle(async () => {
       // The live line answers the browser, not our server. These are the words about their own question, and they can change them anyway.
       case "heard": if (!mine || !text) return no(404, "That is not your question."); await put(f, `reading:${id}`, { jobId: "live", text, model: "iris.5.glance, live", at: now } satisfies Reading); return done();
       case "forget": if (!mine) return no(404, "That is not your question."); await dropAsk(f, id); return done();
+      // Her film came without English. Anybody in the family may write it, and the page says who did. Her own words are hers.
+      case "english": {
+        if (!has(words)) return no(404, "That answer is not here any more."); if (!text) return no(400, "Please write the English first."); if (words[id].english && !words[id].by) return no(409, `${f.meta.teller} has written the English already.`);
+        await put(f, `words:${id}`, { ...words[id], english: text, by: person.name } satisfies Words); return done();
+      }
       case "send-back": if (!has(tries) || tries[id].by !== w!.id) return no(404, "That is not your film."); if (!f.shared[id]) await put(f, `shared:${id}`, now); return done();
       case "delete-back": if (!has(tries) || tries[id].by !== w!.id) return no(404, "That is not your film."); await dropBack(f, id); return done();
       case "invite-teller": { const t = Object.entries(f.people).find(([, p]) => p.role === "teller"); if (!t || t[1].hash) return no(409, `${f.meta.teller} is already here.`); return json({ invite: await reinvite(f, t[0]) }); }
@@ -75,14 +80,13 @@ export const POST = (req: Request, { params }: Ctx) => handle(async () => {
       }
       case "words": {
         if (!has(answers)) return no(404, "That is not your film."); const question = line(b.value, 200); if (!text || !question) return no(400, "Please write the question and the English first."); if (f.words[id] && text === f.words[id].english && question === answers[id].question) return done();
-        await put(f, `answer:${id}`, { ...answers[id], question } satisfies Answer); await put(f, `words:${id}`, { english: text, sentAt: f.words[id]?.sentAt ?? now } satisfies Words);
-        // The question has done its work, so its film goes. The person who asked sees that she answered.
-        const ask = answers[id].ask, q = ask ? asks[ask] : undefined; if (q && !q.answer) { await dropAsk(f, ask!); await put(f, `ask:${ask}`, { by: q.by, text: q.text, at: q.at, sent: q.sent, answer: id } satisfies Ask); }
-        return done();
+        await put(f, `answer:${id}`, { ...answers[id], question } satisfies Answer); await sendAnswer(f, id, text); return done();
       }
-      case "hide": if (!has(answers)) return no(404, "That is not your film."); await drop(f, `words:${id}`); return done();
+      // The film alone. It is found by the question it answers, so she never needs English.
+      case "send": if (!has(answers)) return no(404, "That is not your film."); if (!answers[id].question) return no(400, "Please choose a question first."); if (!f.words[id]) await sendAnswer(f, id); return done();
+      case "hide": if (!has(answers)) return no(404, "That is not your film."); await takeBack(f, id); return done();
       case "delete": if (!has(answers)) return no(404, "That is not your film."); await dropAnswer(f, id); return done();
-      case "leave-it": { if (!has(asks) || !asks[id].sent) return no(404, "That question is not here."); const q = asks[id]; await dropAsk(f, id); await put(f, `ask:${id}`, { by: q.by, text: q.text, at: q.at, sent: q.sent, left: true } satisfies Ask); return done(); }
+      case "leave-it": case "unleave": if (!has(asks) || !asks[id].sent) return no(404, "That question is not here any more."); await leaveAsk(f, id, b.action === "leave-it"); return done();
       case "verdict": if (!f.shared[id] || !has(f.tries)) return no(404, "That film is not here."); if (b.value !== "understood" && b.value !== "not-yet") return no(400, "Please choose one."); await put(f, `verdict:${id}`, { value: b.value, at: now } satisfies Verdict); return done();
       case "invite": { const name = line(b.name, 40); if (!name) return no(400, "Please write a name first."); if (Object.keys(people).length >= MAX.people) return no(409, `A page holds ${MAX.people} people.`); return done({ invite: await invitePerson(f, name) }); }
       case "reinvite": if (!has(people) || people[id].role === "teller") return no(404, "That person is not here."); return done({ invite: await reinvite(f, id) });

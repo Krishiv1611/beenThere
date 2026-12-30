@@ -11,6 +11,7 @@ export const POST = (req: Request, { params }: { params: Promise<{ token: string
   sameSite(req);
   const { token } = await params, w = await openFamily(token), no = (status: number, error: string) => json({ error }, status); if (!w || w.invited) return no(404, "This link does not work any more.");
   const { f, person } = w, teller = person.role === "teller", [kind, of = ""] = (new URL(req.url).searchParams.get("for") ?? "").split(":"), q = Object.hasOwn(f.asks, of) && f.asks[of].sent ? f.asks[of] : undefined;
+  if (teller && kind === "answer" && of && !q) return no(404, "This question was taken back. Nobody got your film.");
   if (!(teller ? kind === "answer" && (!of || q) : kind === "ask" || (kind === "back" && Object.hasOwn(f.words, of)))) return no(403, "That film has no place here.");
   if (kind === "answer" && Object.keys(f.answers).length >= MAX.answers) return no(409, `This page holds ${MAX.answers} answers. Delete one first.`);
   if (kind === "ask" && Object.values(f.asks).filter((x) => x.by === w.id).length >= MAX.asks) return no(409, "That is a lot of questions. Delete one first.");

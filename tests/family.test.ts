@@ -6,6 +6,7 @@ process.env.DATA_DIR = mkdtempSync(path.join(os.tmpdir(), "bt-family-"));
 const { createFamily, deleteFamily, dropAnswer, dropPerson, familyFilm, familyView, invitePerson, join, keepClip, learn, loadFamily, mayRead, openFamily, ownFilm, put, reinvite, savedReading, search } = await import("../src/lib/family.ts");
 const { find, match, sameQuestion, wordRule } = await import("../src/lib/search.ts");
 afterAll(() => rmSync(process.env.DATA_DIR!, { recursive: true, force: true }));
+const { awaited, leaveAsk, sendAnswer, takeBack } = await import("../src/lib/family.ts");
 const film = (id: string, made?: true) => ({ id, src: `${id}.mp4`, poster: `${id}.jpg`, sha: id, seconds: 3, at: `2026-12-30T10:00:0${id.length}Z`, ...(made ? { made } : {}) });
 /** Mom, Sam and Ana. a1 is shown, a22 is not. Sam has a draft question, a sent one, and two films signed back, one of them sent. */
 async function full(sample = false) {
@@ -30,6 +31,19 @@ describe("a family's page", () => {
     const pages = { true: await full(true), false: await full() }, at = async (sample: boolean, made: true | undefined, reading: object) => { const x = pages[`${sample}`], f = await x.get(); await put(f, "ask:q1", { ...f.asks.q1, film: film("q1", made) }); await put(f, "reading:q1", reading); return (await familyView(await x.who(x.sam))).asks.find((q) => q.id === "q1")!.draft; };
     expect(await at(true, true, r)).toMatchObject({ state: "saved", saved: { text: "Q?", at: "2026-12-29" } }); expect(await at(true, true, { ...r, jobId: "n" })).toMatchObject({ state: "working" }); expect(await at(true, true, { ...r, jobId: "n", failed: true })).toMatchObject({ state: "failed", saved: { text: "Q?" } });
     expect((await at(true, undefined, r))!.saved).toBeUndefined(); expect((await at(false, true, r))!.saved).toBeUndefined(); delete process.env.SIGN_SPEAK_APPROVED;
+  });
+  it("a film sent without English is found by its question, and the family is told that there is no English", async () => { const x = await full(), f = await x.get(); await sendAnswer(f, "a22"); const a = (await familyView(await x.who(x.ana))).answers.find((y) => y.id === "a22")!; expect(a).toMatchObject({ shown: true, english: "", canRead: false }); expect(search(await x.get(), "Why did you leave Dad?")).toEqual({ kind: "answered", ids: ["a22"] }); });
+  it("taking an answer back hides it, and her question waits again with its film", async () => {
+    const x = await full(); await put(await x.get(), "answer:n", { film: film("n"), question: "Who taught you to sign?", ask: "q22", askedBy: "Sam" }); await sendAnswer(await x.get(), "n");
+    const mom = async () => familyView(await x.who(x.mom)), sam = async () => familyView(await x.who(x.sam)); expect((await mom()).asks).toEqual([]); expect((await sam()).asks.find((q) => q.id === "q22")).toMatchObject({ state: "answered", answer: "n", film: true });
+    await takeBack(await x.get(), "n"); expect((await mom()).asks).toMatchObject([{ id: "q22", film: true }]); expect((await sam()).asks.find((q) => q.id === "q22")!.state).toBe("waiting"); expect(await familyFilm(await x.who(x.sam), "n")).toBeUndefined(); expect((await mom()).answers.find((a) => a.id === "n")!.shown).toBe(false);
+    await takeBack(await x.get(), "n"); expect((await mom()).asks).toHaveLength(1);
+  });
+  it("a question she left comes back as it was", async () => { const x = await full(), mom = async () => (await familyView(await x.who(x.mom))).asks; await leaveAsk(await x.get(), "q22", true); await leaveAsk(await x.get(), "q22", true); expect(await mom()).toEqual([]); await leaveAsk(await x.get(), "q22", false); expect(await mom()).toMatchObject([{ id: "q22", film: true, text: "Who taught you to sign?" }]); });
+  it("the family sees IRIS's draft only while a sent film has no English", async () => {
+    process.env.SIGN_SPEAK_APPROVED = "yes"; const x = await full(); await put(await x.get(), "reading:a22", { jobId: "j", text: "He snored.", at: "x" }); const ana = async () => (await familyView(await x.who(x.ana))).answers.find((a) => a.id === "a22"), may = async () => !!awaited(await x.who(x.ana), "a22");
+    expect(await ana()).toBeUndefined(); expect(await may()).toBe(false); await sendAnswer(await x.get(), "a22"); expect(await ana()).toMatchObject({ english: "", draft: { text: "He snored." } }); expect(await may()).toBe(true); expect(ownFilm(await x.who(x.ana), "a22")).toBeUndefined();
+    await sendAnswer(await x.get(), "a22", "He snored too loud."); expect((await ana())!.draft).toBeUndefined(); expect(await may()).toBe(false); delete process.env.SIGN_SPEAK_APPROVED;
   });
   it("everybody can send only their own films to IRIS", async () => { const x = await full(), [mom, sam, ana] = [await x.who(x.mom), await x.who(x.sam), await x.who(x.ana)]; expect(ownFilm(sam, "q1")?.id).toBe("q1"); expect(ownFilm(sam, "a1")).toBeUndefined(); expect(ownFilm(ana, "q1")).toBeUndefined(); expect(ownFilm(mom, "q22")).toBeUndefined(); expect(ownFilm(mom, "a22")?.id).toBe("a22"); });
   it("before approval IRIS reads computer-generated films of the sample family, and no person's film", async () => { const s = { hasKey: true, approved: false, off: false }, a = await (await full(true)).get(), b = await (await full()).get(); expect(mayRead(a, film("x", true), s)).toBe(true); expect(mayRead(a, film("x"), s)).toBe(false); expect(mayRead(b, film("x", true), s)).toBe(false); expect(mayRead(b, film("x"), { ...s, approved: true })).toBe(true); expect(mayRead(a, film("x", true), { ...s, off: true })).toBe(false); });

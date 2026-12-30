@@ -20,6 +20,7 @@
     "approval-pdf": "node scripts/approval-pdf.mjs",
     "check:live": "node scripts/check-live.mjs",
     "test:family": "node tests/browser/family.mjs",
+    "test:rosa": "node tests/browser/rosa.mjs",
     "test:pair": "node tests/browser/pair.mjs",
     "test:online": "node tests/browser/online.mjs"
   },
