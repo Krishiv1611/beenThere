@@ -1,4 +1,4 @@
-import { find, match, type Doc, type Found } from "./search.ts";
+import { find, match, wordRule, type Doc, type Found } from "./search.ts";
 
 /** One try by one of us. understood: what the Deaf signer said, without being told the words. */
 export type TryRow = { who: string; sentence: string; try: number; wrongOnPurpose?: boolean; read: string; model?: string; sameMeaning: boolean | null; understood: boolean | null };
@@ -28,22 +28,22 @@ export function count(rows: Row[]) {
 
 /** One saved question. read is what IRIS read, or the question itself when it was only written. error: Sign-Speak refused or failed. seconds: from sending the film to the final words. */
 export type Asked = { mother: string; asked: string; want: string | null; signer?: string; read: string; seconds?: number; error?: string };
-/** The old rule had no "close": whatever it offered, it offered as an answer. */
+/** The first rule had no "close": whatever it offered, it offered as an answer. */
 export const oldRule = (q: string, docs: Doc[]): Found => { const ids = find(q, docs); return { kind: ids.length ? "answered" : "never", ids }; };
 /** Nothing read is a miss of its own. Otherwise silence would count as a correct "she never told you that". */
 export type Verdict = ReturnType<typeof outcome> | "unread";
-export type Scored = Asked & { old: Verdict; now: Verdict; oldIds: string[]; nowIds: string[] };
+export type Scored = Asked & { old: Verdict; word: Verdict; now: Verdict; oldIds: string[]; nowIds: string[] };
 const BAD: Verdict[] = ["wrong", "invented", "unread", "missed", "close", "first", "refused"];
-/** Both rules on the same saved words. The worst for the family comes first, and the rule that the app uses decides before the old one. */
+/** All three rules on the same saved words. The worst for the family comes first, and the rule that the app uses decides before the first one. */
 export function score(rows: Asked[], films: Record<string, Omit<Doc, "also">[]>) {
   const scored: Scored[] = rows.map((r) => {
-    const docs = films[r.mother].map((d) => ({ ...d, also: [] })), [old, now] = [oldRule, match].map((rule) => rule(r.read, docs)), verdict = (got: Found): Verdict => (r.read.trim() ? outcome({ want: r.want, got }) : "unread");
-    return { ...r, old: verdict(old), now: verdict(now), oldIds: old.ids, nowIds: now.ids };
+    const docs = films[r.mother].map((d) => ({ ...d, also: [] })), [old, word, now] = [oldRule, wordRule, (q: string, d: Doc[]) => match(q, d)].map((rule) => rule(r.read, docs)), verdict = (got: Found): Verdict => (r.read.trim() ? outcome({ want: r.want, got }) : "unread");
+    return { ...r, old: verdict(old), word: verdict(word), now: verdict(now), oldIds: old.ids, nowIds: now.ids };
   });
-  const tally = (key: "old" | "now") => { const n = (v: Verdict) => scored.filter((r) => r[key] === v).length; return { first: n("first"), wrong: n("wrong"), invented: n("invented"), close: n("close"), missed: n("missed"), refused: n("refused"), unread: n("unread") }; };
+  const tally = (key: "old" | "word" | "now") => { const n = (v: Verdict) => scored.filter((r) => r[key] === v).length; return { first: n("first"), wrong: n("wrong"), invented: n("invented"), close: n("close"), missed: n("missed"), refused: n("refused"), unread: n("unread") }; };
   const times = rows.flatMap((r) => (r.seconds === undefined ? [] : [r.seconds])).sort((a, b) => a - b), half = times.length >> 1;
   return {
-    told: rows.filter((r) => r.want !== null).length, never: rows.filter((r) => r.want === null).length, old: tally("old"), now: tally("now"),
+    told: rows.filter((r) => r.want !== null).length, never: rows.filter((r) => r.want === null).length, old: tally("old"), word: tally("word"), now: tally("now"),
     time: times.length ? { n: times.length, fastest: times[0], middle: times.length % 2 ? times[half] : (times[half - 1] + times[half]) / 2, slowest: times[times.length - 1] } : null,
     rows: scored.sort((a, b) => BAD.indexOf(a.now) - BAD.indexOf(b.now) || BAD.indexOf(a.old) - BAD.indexOf(b.old)),
   };
