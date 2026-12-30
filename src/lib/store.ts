@@ -8,7 +8,7 @@ export interface KV {
   hset(key: string, field: string, value: unknown): Promise<void>;
   hdel(key: string, field: string): Promise<void>;
   hall<T>(key: string): Promise<Record<string, T>>;
-  /** Writes only if nothing is there yet. True for the one who was first. */
+  /** Writes only if nothing is there yet. True for the one who was first. The value must be one that nobody else would write. */
   hsetnx(key: string, field: string, value: unknown): Promise<boolean>;
   del(key: string): Promise<void>;
   /** Adds n and returns the total; the count disappears after ttl seconds. */
@@ -16,7 +16,10 @@ export interface KV {
 }
 
 /** Storage that is not set up, or does not answer. */
-export class StoreError extends Error {}
+export class StoreError extends Error {
+  /** refused: the storage answered, and said no. Asking again won't help. */
+  constructor(message: string, public refused = false) { super(message); }
+}
 
 export const DATA = process.env.DATA_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), "data");
 
@@ -54,10 +57,14 @@ class FileKV implements KV {
 
 class RedisKV implements KV {
   constructor(private url: string, private token: string) {}
+  /** One hiccup must not stop anybody, so a command that got no proper answer is sent once more. A second failure is told. */
   private async cmd<T>(...args: (string | number)[]): Promise<T> {
+    try { return await this.once<T>(args); } catch (e) { if (!(e instanceof StoreError) || e.refused) throw e; await new Promise((ok) => setTimeout(ok, 200)); return this.once<T>(args); }
+  }
+  private async once<T>(args: (string | number)[]): Promise<T> {
     const [r, b] = await fetch(this.url, { method: "POST", cache: "no-store", headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" }, body: JSON.stringify(args), signal: AbortSignal.timeout(4000) })
       .then(async (r) => [r, (await r.json()) as { result: T; error?: string }] as const).catch((e: Error) => { throw new StoreError(`storage: ${e.name}`); });
-    if (!r.ok || b.error) throw new StoreError(`storage: ${b.error ?? r.status}`);
+    if (!r.ok || b.error) throw new StoreError(`storage: ${b.error ?? r.status}`, r.status < 500 && r.status !== 429);
     return b.result;
   }
   async get<T>(k: string) { const v = await this.cmd<string | null>("GET", "bt:" + k); return v ? (JSON.parse(v) as T) : null; }
@@ -69,23 +76,27 @@ class RedisKV implements KV {
     for (let i = 0; i < a.length; i += 2) o[a[i]] = JSON.parse(a[i + 1]);
     return o;
   }
-  async hsetnx(k: string, f: string, v: unknown) { return (await this.cmd<number>("HSETNX", "bt:" + k, f, JSON.stringify(v))) === 1; }
+  async hsetnx(k: string, f: string, v: unknown) {
+    const mine = JSON.stringify(v);
+    // If only the answer got lost, the second try finds our own value there. Then we were first.
+    return (await this.cmd<number>("HSETNX", "bt:" + k, f, mine)) === 1 || (await this.cmd<string | null>("HGET", "bt:" + k, f)) === mine;
+  }
   async del(k: string) { await this.cmd("DEL", "bt:" + k); }
   async count(k: string, n: number, ttl: number) {
     const total = await this.cmd<number>("INCRBY", "bt:n:" + k, n);
-    if (total === n) await this.cmd("EXPIRE", "bt:n:" + k, ttl);
+    // Twice n: the first try was counted, and its answer got lost.
+    if (total <= n * 2) await this.cmd("EXPIRE", "bt:n:" + k, ttl);
     return total;
   }
 }
 
-/** One for the whole server. Each route is its own bundle, and two file stores would overwrite each other's changes. */
+/** One file store for the whole server. Each route is its own bundle, and two file stores would overwrite each other's changes. Redis is not shared: it would throw the StoreError of another bundle, which nobody here recognizes. */
 const shared = globalThis as { beenThereStore?: KV };
 export function store(): KV {
-  if (shared.beenThereStore) return shared.beenThereStore; let kv: KV;
+  if (shared.beenThereStore) return shared.beenThereStore;
   // Vercel names them KV_... when you add the database from its own page.
   const env = process.env, url = (env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL)?.trim(), token = (env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN)?.trim();
-  if (url && token) kv = new RedisKV(url, token);
-  else if (process.env.VERCEL) throw new StoreError("storage: set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN");
-  else kv = new FileKV();
-  return (shared.beenThereStore = kv);
+  if (url && token) return new RedisKV(url, token);
+  if (process.env.VERCEL) throw new StoreError("storage: set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN");
+  return (shared.beenThereStore = new FileKV());
 }

@@ -38,9 +38,17 @@ export async function createFamily(teller: string, me: string | null, sample = f
 /** Everything a judge needs to be both people: her answers, one question she has not answered, and ready signed questions. */
 export async function createSample(): Promise<{ teller: string; family: string } | null> {
   const films = await sampleFilms(); if (SCRIPT.some((s) => !films.some((f) => f.kind === s.kind && f.question === s.question))) return null;
-  const { id, teller } = await createFamily(TELLER, null, true), f = (await loadFamily(id))!;
-  for (const s of films.filter((x) => x.kind === "answer")) { const a = newId(); await put(f, `answer:${a}`, { film: s.film, question: s.question } satisfies Answer); await put(f, `words:${a}`, { english: s.english, sentAt: s.film.at } satisfies Words); }
+  const { id, teller } = await createFamily(TELLER, null, true); await store().hset(COPIES, id, now()); const f = (await loadFamily(id))!;
+  await Promise.all(films.filter((x) => x.kind === "answer").flatMap((s) => { const a = newId(); return [put(f, `answer:${a}`, { film: s.film, question: s.question } satisfies Answer), put(f, `words:${a}`, { english: s.english, sentAt: s.film.at } satisfies Words)]; }));
   return { teller: teller!, family: (await addPerson(id, CHILD, "family", true)).token };
+}
+
+/** Every judge's copy, with the time it was opened. */
+const COPIES = "sample-copies", KEEP = 2 * 24 * 3.6e6;
+/** Deletes copies that are two days old, ten at a time, with any film a judge made there. The sample films are shared, and stay. A copy that can't be deleted now stays on the list. */
+export async function dropOldCopies() {
+  const old = Object.entries(await store().hall<string>(COPIES)).filter(([, at]) => Date.now() - Date.parse(at) > KEEP).slice(0, 10);
+  for (const [id] of old) try { const f = await loadFamily(id); if (f?.meta.sample) await deleteFamily(f); await store().hdel(COPIES, id); } catch (e) { console.error("old copy not deleted:", e instanceof Error ? e.message : "unknown error"); }
 }
 
 export type Who = { f: Family; id: string; person: Person; invited: boolean };
@@ -53,7 +61,7 @@ export async function openFamily(token: string): Promise<Who | null> {
 }
 /** A chat app opens links to preview them, so opening joins nobody. The button does, and only the first press wins. */
 export async function join(w: Who): Promise<string | null> {
-  if (!w.invited || !(await store().hsetnx(key(w.f.meta.id), `joined:${w.person.invite}`, now()))) return null;
+  if (!w.invited || !(await store().hsetnx(key(w.f.meta.id), `joined:${w.person.invite}`, `${now()} ${newId()}`))) return null;
   const token = newToken(), hash = sha256(token);
   await put(w.f, `person:${w.id}`, { name: w.person.name, role: w.person.role, at: w.person.at, hash, agreed: FAMILY_AGREEMENT } satisfies Person);
   await store().set(linkKey(hash), { family: w.f.meta.id, person: w.id } satisfies Link); await store().del(linkKey(w.person.invite!));
@@ -128,7 +136,7 @@ export async function learn(f: Family, id: string, text: string) {
 
 /** What IRIS read when a sample film was made. It is there at once, and also when IRIS is not. */
 export const savedReading = (s: SampleFilm): Reading | undefined => (s.film.made && s.reading?.text ? { jobId: "", at: s.reading.at, model: s.reading.model, saved: { text: s.reading.text, at: s.reading.at } } : undefined);
-const read = (f: Family, id: string, film?: Clip): ReadView | undefined => { const r = f.readings[id]; return r && outputShown(switches(), !!film?.made && !!f.meta.sample) ? { at: r.at, text: r.text, model: r.model, state: r.failed ? "failed" : r.text !== undefined ? "done" : r.jobId ? "working" : "saved", ...(film?.made && f.meta.sample && r.saved ? { saved: r.saved } : {}) } : undefined; };
+const read = (f: Family, id: string, film?: Clip): ReadView | undefined => { const r = f.readings[id]; return r && outputShown(switches(), !!film?.made && !!f.meta.sample) ? { at: r.at, text: r.text, model: r.model, state: r.failed ? "failed" : r.text !== undefined ? "done" : r.jobId ? "working" : "saved", ...(r.failed && r.limit ? { limit: true as const } : {}), ...(film?.made && f.meta.sample && r.saved ? { saved: r.saved } : {}) } : undefined; };
 const byTime = (a: { at: string }, b: { at: string }) => b.at.localeCompare(a.at);
 /** What this person may see. The family sees only what she has shown. She sees only what was sent to her, and IRIS's words about a try only after deciding. */
 export async function familyView(w: Who): Promise<FamilyView> {

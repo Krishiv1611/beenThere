@@ -1,4 +1,5 @@
-import { createFamily, createSample, FAMILY_AGREEMENT } from "@/lib/family.ts";
+import { after } from "next/server";
+import { createFamily, createSample, dropOldCopies, FAMILY_AGREEMENT } from "@/lib/family.ts";
 import { outputShown, switches } from "@/lib/gate.ts";
 import { handle, isJudge, json, limit, sameSite } from "@/lib/server.ts";
 
@@ -10,7 +11,9 @@ export const POST = (req: Request) => handle(async () => {
   const b = (await req.json().catch(() => ({}))) as { teller?: string; me?: string; iAnswer?: boolean; agreed?: string; sample?: boolean; judge?: string };
   if (b.sample) {
     const judge = isJudge(b.judge); if (!outputShown(switches(), judge)) return json({ error: "The sample family opens with the judges' link." }, 403);
-    await limit(req, "start", judge); const s = await createSample(); return s ? json(s) : json({ error: "The sample family is not here yet." }, 503);
+    await limit(req, "start", true); const s = await createSample();
+    // Tidying up comes after the answer, and never stops a judge.
+    after(() => dropOldCopies().catch((e: Error) => console.error("old copies:", e.message))); return s ? json(s) : json({ error: "The sample family is not here yet." }, 503);
   }
   const teller = name(b.teller), me = name(b.me);
   if (!teller || (!b.iAnswer && !me)) return json({ error: "Please write the names first." }, 400);
