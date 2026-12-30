@@ -23,7 +23,7 @@ Computer-generated signers asked, and we wrote the questions and the answers. No
 | 60 written questions, **not signed to IRIS yet**: right film first | 23 of 36 | 2 of 36, and 24 more as a close one |
 | The same 60: a wrong film as her answer | 15 of 60 | 1 of 60 |
 
-The new rule hardly ever puts words in her mouth. The price: it often says "never told" about something she did tell. [The report, with every miss](evidence/free-result-not-the-60-question-iris-run-on-28-sav-81e06d.md). Run it again without a key: `npm run iris-test -- --score`.
+The new rule hardly ever puts words in her mouth. The price: it often says "never told" about something she did tell. [The recorded run](evidence/free-result-not-the-60-question-iris-run-on-28-sav-81e06d.md). Every miss is on the judges' page (`/proof`), and in `npm run iris-test -- --score`, which needs no key.
 
 ## Check it in two minutes
 
